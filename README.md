@@ -41,6 +41,16 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 | Font | Notification font |
 | Text / Timestamp / Background color | Colors |
 
+**Highlight 1–3**
+
+Change the colors of notifications that match a pattern. If more than one highlight matches, the lowest-numbered one wins.
+
+| Setting | Description |
+| --- | --- |
+| Pattern | Patterns to match, one per line, case-insensitive. Leave blank to turn the highlight off |
+| Match type | *Wildcard*: `*` matches anything, and the pattern must match the whole notification (e.g. `*is now idle*`). *Regex*: a Java regular expression that can match anywhere in the notification (e.g. `hitpoints|prayer`) |
+| Text / Background color | Colors used for matching notifications |
+
 ### Custom timestamp format
 
 The custom format uses Java's [date/time pattern letters](https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/format/DateTimeFormatter.html#patterns). Letters are case-sensitive: `mm` is minutes, `MM` is the month.
