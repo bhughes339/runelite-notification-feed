@@ -13,6 +13,7 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Move the feed by holding <kbd>Alt</kbd> and dragging it. While <kbd>Alt</kbd> is held, the feed stays visible even when it has no notifications.
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
+- When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Settings
 

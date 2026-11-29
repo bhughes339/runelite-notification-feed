@@ -7,6 +7,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +23,8 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.components.BackgroundComponent;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 
 class NotificationFeedOverlay extends Overlay
 {
@@ -36,23 +39,29 @@ class NotificationFeedOverlay extends Overlay
 	private static final String EMPTY_TEXT = "No notifications";
 	private static final String TARGET = "Notification feed";
 	private static final Font COUNT_FONT = FontManager.getRunescapeSmallFont();
+	/**
+	 * Width the tooltip text is wrapped to, measured in the feed font.
+	 */
+	private static final int TOOLTIP_WIDTH = 300;
 
 	private final Client client;
 	private final NotificationFeed feed;
 	private final NotificationFeedConfig config;
 	private final Highlighter highlighter;
+	private final TooltipManager tooltipManager;
 	private final BackgroundComponent background = new BackgroundComponent();
 	private CustomTimestampFormat customTimestampFormat = CustomTimestampFormat.compile(null);
 
 	@Inject
 	NotificationFeedOverlay(NotificationFeedPlugin plugin, Client client, NotificationFeed feed, NotificationFeedConfig config,
-		Highlighter highlighter)
+		Highlighter highlighter, TooltipManager tooltipManager)
 	{
 		super(plugin);
 		this.client = client;
 		this.feed = feed;
 		this.config = config;
 		this.highlighter = highlighter;
+		this.tooltipManager = tooltipManager;
 
 		setPosition(OverlayPosition.TOP_LEFT);
 		setResizable(true);
@@ -89,6 +98,8 @@ class NotificationFeedOverlay extends Overlay
 
 		List<Block> blocks = layout(entries, fm, g.getFontMetrics(COUNT_FONT), width - 2 * PADDING, now, durationMs);
 		int lineHeight = fm.getHeight();
+		Point mouse = mouseInOverlay();
+		Block hovered = null;
 
 		if (config.style() == FeedStyle.PANEL)
 		{
@@ -114,8 +125,13 @@ class NotificationFeedOverlay extends Overlay
 					}
 					drawBlock(g, fm, block, PADDING, top);
 				});
+				if (mouse != null && new Rectangle(0, top - ENTRY_GAP / 2, width, blockHeight + ENTRY_GAP).contains(mouse))
+				{
+					hovered = block;
+				}
 				y += blockHeight + ENTRY_GAP;
 			}
+			showTooltip(fm, hovered);
 			return new Dimension(width, height);
 		}
 
@@ -130,8 +146,13 @@ class NotificationFeedOverlay extends Overlay
 					block.backgroundColor != null ? block.backgroundColor : config.backgroundColor());
 				drawBlock(g, fm, block, PADDING, top + PADDING);
 			});
+			if (mouse != null && new Rectangle(0, top, width, height).contains(mouse))
+			{
+				hovered = block;
+			}
 			y += height + ENTRY_GAP;
 		}
+		showTooltip(fm, hovered);
 		return new Dimension(width, y - ENTRY_GAP);
 	}
 
@@ -181,6 +202,7 @@ class NotificationFeedOverlay extends Overlay
 			int countWidth = count.isEmpty() ? 0 : spaceWidth + countFm.stringWidth(count);
 
 			List<String> lines;
+			boolean truncated = false;
 			if (config.wrapText())
 			{
 				lines = new ArrayList<>(TextWrapper.wrap(entry.getMessage(), fm, textWidth - prefixWidth, textWidth));
@@ -194,8 +216,9 @@ class NotificationFeedOverlay extends Overlay
 			}
 			else
 			{
-				lines = Collections.singletonList(
-					TextWrapper.truncate(entry.getMessage(), fm, textWidth - prefixWidth - countWidth));
+				String line = TextWrapper.truncate(entry.getMessage(), fm, textWidth - prefixWidth - countWidth);
+				truncated = !line.equals(entry.getMessage());
+				lines = Collections.singletonList(line);
 			}
 
 			int last = lines.size() - 1;
@@ -204,11 +227,43 @@ class NotificationFeedOverlay extends Overlay
 				+ (lastLine.isEmpty() ? 0 : fm.stringWidth(lastLine) + spaceWidth);
 
 			Highlighter.Highlight highlight = highlighter.find(entry.getMessage());
-			blocks.add(new Block(prefix, prefixWidth, lines, count, countX, alpha(entry, now, durationMs),
+			blocks.add(new Block(entry.getMessage(), truncated, prefix, prefixWidth, lines, count, countX,
+				alpha(entry, now, durationMs),
 				highlight != null ? highlight.getTextColor() : config.textColor(),
 				highlight != null ? highlight.getBackgroundColor() : null));
 		}
 		return blocks;
+	}
+
+	/**
+	 * @return the mouse position relative to the overlay, or null if no tooltip should be shown
+	 */
+	private Point mouseInOverlay()
+	{
+		// Skip while a menu is open or the overlay is being moved with Alt
+		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_ALT))
+		{
+			return null;
+		}
+
+		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+		Rectangle bounds = getBounds();
+		if (mouse == null || bounds == null)
+		{
+			return null;
+		}
+		return new Point(mouse.getX() - bounds.x, mouse.getY() - bounds.y);
+	}
+
+	private void showTooltip(FontMetrics fm, Block hovered)
+	{
+		if (hovered == null || !hovered.truncated)
+		{
+			return;
+		}
+
+		List<String> lines = TextWrapper.wrap(hovered.message, fm, TOOLTIP_WIDTH, TOOLTIP_WIDTH);
+		tooltipManager.add(new Tooltip(String.join("</br>", lines)));
 	}
 
 	private float alpha(FeedEntry entry, long now, long durationMs)
@@ -283,6 +338,11 @@ class NotificationFeedOverlay extends Overlay
 	@Value
 	private static class Block
 	{
+		/**
+		 * The full notification text, shown in a tooltip when truncated.
+		 */
+		String message;
+		boolean truncated;
 		String prefix;
 		int prefixWidth;
 		List<String> lines;
