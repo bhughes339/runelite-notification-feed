@@ -38,6 +38,9 @@ public class NotificationFeedPlugin extends Plugin
 	@Inject
 	private NotificationFeed feed;
 
+	@Inject
+	private Highlighter highlighter;
+
 	private volatile List<String> ignoredPatterns = Collections.emptyList();
 
 	@Provides
@@ -50,6 +53,7 @@ public class NotificationFeedPlugin extends Plugin
 	protected void startUp()
 	{
 		loadIgnoredPatterns();
+		highlighter.load(config);
 		overlayManager.add(overlay);
 	}
 
@@ -58,14 +62,24 @@ public class NotificationFeedPlugin extends Plugin
 	{
 		overlayManager.remove(overlay);
 		feed.clear();
+		highlighter.clear();
 	}
 
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (NotificationFeedConfig.GROUP.equals(event.getGroup()) && "ignoredNotifications".equals(event.getKey()))
+		if (!NotificationFeedConfig.GROUP.equals(event.getGroup()))
+		{
+			return;
+		}
+
+		if ("ignoredNotifications".equals(event.getKey()))
 		{
 			loadIgnoredPatterns();
+		}
+		else if (event.getKey().startsWith("highlight"))
+		{
+			highlighter.load(config);
 		}
 	}
 

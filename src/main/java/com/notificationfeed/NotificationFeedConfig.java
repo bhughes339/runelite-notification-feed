@@ -30,6 +30,30 @@ public interface NotificationFeedConfig extends Config
 	)
 	String appearanceSection = "appearance";
 
+	@ConfigSection(
+		name = "Highlight 1",
+		description = "Change the colors of notifications matching a pattern",
+		position = 2,
+		closedByDefault = true
+	)
+	String highlight1Section = "highlight1";
+
+	@ConfigSection(
+		name = "Highlight 2",
+		description = "Change the colors of notifications matching a pattern",
+		position = 3,
+		closedByDefault = true
+	)
+	String highlight2Section = "highlight2";
+
+	@ConfigSection(
+		name = "Highlight 3",
+		description = "Change the colors of notifications matching a pattern",
+		position = 4,
+		closedByDefault = true
+	)
+	String highlight3Section = "highlight3";
+
 	// Feed
 
 	@Range(min = 1, max = 50)
@@ -247,5 +271,164 @@ public interface NotificationFeedConfig extends Config
 	default Color backgroundColor()
 	{
 		return ComponentConstants.STANDARD_BACKGROUND_COLOR;
+	}
+
+	// Highlight 1
+
+	@ConfigItem(
+		keyName = "highlight1Pattern",
+		name = "Pattern",
+		description = "Notifications matching any of these lines use the colors below. One per line;"
+			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
+		position = 0,
+		section = highlight1Section
+	)
+	default String highlight1Pattern()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "highlight1MatchType",
+		name = "Match type",
+		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
+			+ " Regex: a Java regular expression that can match anywhere in the notification.",
+		position = 1,
+		section = highlight1Section
+	)
+	default HighlightMatchType highlight1MatchType()
+	{
+		return HighlightMatchType.WILDCARD;
+	}
+
+	@ConfigItem(
+		keyName = "highlight1TextColor",
+		name = "Text color",
+		description = "Color of the text of matching notifications",
+		position = 2,
+		section = highlight1Section
+	)
+	default Color highlight1TextColor()
+	{
+		return Color.WHITE;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "highlight1BackgroundColor",
+		name = "Background color",
+		description = "Background color of matching notifications",
+		position = 3,
+		section = highlight1Section
+	)
+	default Color highlight1BackgroundColor()
+	{
+		return new Color(0x80, 0x1E, 0x1E, 0x9C);
+	}
+
+	// Highlight 2
+
+	@ConfigItem(
+		keyName = "highlight2Pattern",
+		name = "Pattern",
+		description = "Notifications matching any of these lines use the colors below. One per line;"
+			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
+		position = 0,
+		section = highlight2Section
+	)
+	default String highlight2Pattern()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "highlight2MatchType",
+		name = "Match type",
+		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
+			+ " Regex: a Java regular expression that can match anywhere in the notification.",
+		position = 1,
+		section = highlight2Section
+	)
+	default HighlightMatchType highlight2MatchType()
+	{
+		return HighlightMatchType.WILDCARD;
+	}
+
+	@ConfigItem(
+		keyName = "highlight2TextColor",
+		name = "Text color",
+		description = "Color of the text of matching notifications",
+		position = 2,
+		section = highlight2Section
+	)
+	default Color highlight2TextColor()
+	{
+		return Color.WHITE;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "highlight2BackgroundColor",
+		name = "Background color",
+		description = "Background color of matching notifications",
+		position = 3,
+		section = highlight2Section
+	)
+	default Color highlight2BackgroundColor()
+	{
+		return new Color(0x1E, 0x64, 0x1E, 0x9C);
+	}
+
+	// Highlight 3
+
+	@ConfigItem(
+		keyName = "highlight3Pattern",
+		name = "Pattern",
+		description = "Notifications matching any of these lines use the colors below. One per line;"
+			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
+		position = 0,
+		section = highlight3Section
+	)
+	default String highlight3Pattern()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "highlight3MatchType",
+		name = "Match type",
+		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
+			+ " Regex: a Java regular expression that can match anywhere in the notification.",
+		position = 1,
+		section = highlight3Section
+	)
+	default HighlightMatchType highlight3MatchType()
+	{
+		return HighlightMatchType.WILDCARD;
+	}
+
+	@ConfigItem(
+		keyName = "highlight3TextColor",
+		name = "Text color",
+		description = "Color of the text of matching notifications",
+		position = 2,
+		section = highlight3Section
+	)
+	default Color highlight3TextColor()
+	{
+		return Color.WHITE;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "highlight3BackgroundColor",
+		name = "Background color",
+		description = "Background color of matching notifications",
+		position = 3,
+		section = highlight3Section
+	)
+	default Color highlight3BackgroundColor()
+	{
+		return new Color(0x1E, 0x3C, 0x80, 0x9C);
 	}
 }

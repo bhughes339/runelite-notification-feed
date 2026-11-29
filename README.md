@@ -13,6 +13,7 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Move the feed by holding <kbd>Alt</kbd> and dragging it. While <kbd>Alt</kbd> is held, the feed stays visible even when it has no notifications.
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
+- When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Settings
 
@@ -40,6 +41,16 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 | Wrap long text | Wrap long notifications, or cut them off with "..." |
 | Font | Notification font |
 | Text / Timestamp / Background color | Colors |
+
+**Highlight 1–3**
+
+Change the colors of notifications that match a pattern. If more than one highlight matches, the lowest-numbered one wins.
+
+| Setting | Description |
+| --- | --- |
+| Pattern | Patterns to match, one per line, case-insensitive. Leave blank to turn the highlight off |
+| Match type | *Wildcard*: `*` matches anything, and the pattern must match the whole notification (e.g. `*is now idle*`). *Regex*: a Java regular expression that can match anywhere in the notification (e.g. `hitpoints|prayer`) |
+| Text / Background color | Colors used for matching notifications |
 
 ### Custom timestamp format
 
