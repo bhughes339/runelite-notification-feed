@@ -64,6 +64,14 @@ public class NotificationFeed
 		return new ArrayList<>(entries);
 	}
 
+	/**
+	 * Removes all entries with the given message.
+	 */
+	public synchronized void remove(String message)
+	{
+		entries.removeIf(entry -> entry.getMessage().equals(message));
+	}
+
 	public synchronized void clear()
 	{
 		entries.clear();

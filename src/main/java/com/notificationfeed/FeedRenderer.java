@@ -1,0 +1,326 @@
+package com.notificationfeed;
+
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Composite;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import javax.inject.Inject;
+import lombok.Value;
+import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.overlay.components.BackgroundComponent;
+
+/**
+ * Lays out and draws feed entries using the user's appearance settings. Shared by the overlay and the side
+ * panel, which each need their own instance because they draw on different threads.
+ */
+class FeedRenderer
+{
+	private static final int PADDING = 4;
+	/**
+	 * Vertical gap between entries: between boxes in card style, between text blocks in panel style.
+	 */
+	private static final int ENTRY_GAP = 2;
+	private static final long FADE_MS = 1000;
+	private static final String EMPTY_TEXT = "No notifications";
+	private static final Font COUNT_FONT = FontManager.getRunescapeSmallFont();
+
+	private final NotificationFeedConfig config;
+	private final Highlighter highlighter;
+	private final BackgroundComponent background = new BackgroundComponent();
+	private CustomTimestampFormat customTimestampFormat = CustomTimestampFormat.compile(null);
+
+	@Inject
+	FeedRenderer(NotificationFeedConfig config, Highlighter highlighter)
+	{
+		this.config = config;
+		this.highlighter = highlighter;
+	}
+
+	/**
+	 * Positions the entries for drawing at the given width.
+	 *
+	 * @param chronological     entries to lay out, oldest first
+	 * @param metrics           looks up the metrics of a font on the target surface
+	 * @param durationMs        how long entries stay, for fading them out; 0 or less means forever
+	 * @param separateTimestamp put timestamps on their own line above the message
+	 */
+	Layout layout(List<FeedEntry> chronological, Function<Font, FontMetrics> metrics, int width, long now, long durationMs,
+		boolean separateTimestamp)
+	{
+		List<FeedEntry> entries = new ArrayList<>(chronological);
+		if (config.newestFirst())
+		{
+			Collections.reverse(entries);
+		}
+
+		FontMetrics fm = metrics.apply(config.font().getFont());
+		FontMetrics countFm = metrics.apply(COUNT_FONT);
+		int textWidth = width - 2 * PADDING;
+		boolean panel = config.style() == FeedStyle.PANEL;
+		int y = panel ? PADDING : 0;
+
+		TimestampStyle timestampStyle = config.timestampStyle();
+		String customPattern = config.customTimestampFormat();
+		if (!Objects.equals(customPattern, customTimestampFormat.getPattern()))
+		{
+			customTimestampFormat = CustomTimestampFormat.compile(customPattern);
+		}
+		int spaceWidth = fm.stringWidth(" ");
+		List<Block> blocks = new ArrayList<>(entries.size());
+
+		List<String> prefixes = new ArrayList<>(entries.size());
+		int alignedPrefixWidth = 0;
+		for (FeedEntry entry : entries)
+		{
+			String timestamp = timestampStyle.format(entry.getTimestamp(), now, customTimestampFormat);
+			String prefix = timestamp != null ? timestamp : "";
+			prefixes.add(prefix);
+			if (!prefix.isEmpty())
+			{
+				alignedPrefixWidth = Math.max(alignedPrefixWidth, fm.stringWidth(prefix) + spaceWidth);
+			}
+		}
+		boolean align = config.alignMessages();
+
+		for (int i = 0; i < entries.size(); i++)
+		{
+			FeedEntry entry = entries.get(i);
+			String prefix = prefixes.get(i);
+			int prefixWidth = separateTimestamp ? 0
+				: align ? alignedPrefixWidth
+				: prefix.isEmpty() ? 0 : fm.stringWidth(prefix) + spaceWidth;
+
+			String count = entry.getCount() > 1 ? "x" + entry.getCount() : "";
+			int countWidth = count.isEmpty() ? 0 : spaceWidth + countFm.stringWidth(count);
+
+			List<String> lines;
+			boolean truncated = false;
+			if (config.wrapText())
+			{
+				lines = new ArrayList<>(TextWrapper.wrap(entry.getMessage(), fm, textWidth - prefixWidth, textWidth));
+				// Push the count onto its own line if it doesn't fit after the last line of text
+				int last = lines.size() - 1;
+				int lineStart = last == 0 ? prefixWidth : 0;
+				if (countWidth > 0 && lineStart + fm.stringWidth(lines.get(last)) + countWidth > textWidth)
+				{
+					lines.add("");
+				}
+			}
+			else
+			{
+				String line = TextWrapper.truncate(entry.getMessage(), fm, textWidth - prefixWidth - countWidth);
+				truncated = !line.equals(entry.getMessage());
+				lines = Collections.singletonList(line);
+			}
+
+			if (separateTimestamp && !prefix.isEmpty())
+			{
+				// The timestamp is drawn on the first line, so leave that one blank
+				lines = new ArrayList<>(lines);
+				lines.add(0, "");
+			}
+
+			int last = lines.size() - 1;
+			String lastLine = lines.get(last);
+			int countX = (last == 0 ? prefixWidth : 0)
+				+ (lastLine.isEmpty() ? 0 : fm.stringWidth(lastLine) + spaceWidth);
+
+			int textHeight = lines.size() * fm.getHeight();
+			int textTop = panel ? y : y + PADDING;
+			// Panel rows extend halfway into the gaps around them
+			Rectangle bounds = panel
+				? new Rectangle(0, y - ENTRY_GAP / 2, width, textHeight + ENTRY_GAP)
+				: new Rectangle(0, y, width, textHeight + 2 * PADDING);
+			y += (panel ? textHeight : bounds.height) + ENTRY_GAP;
+
+			Highlighter.Highlight highlight = highlighter.find(entry.getMessage());
+			blocks.add(new Block(entry.getMessage(), truncated, bounds, textTop, prefix, prefixWidth, lines, count, countX,
+				alpha(entry, now, durationMs),
+				highlight != null ? highlight.getTextColor() : config.textColor(),
+				highlight != null ? highlight.getBackgroundColor() : null));
+		}
+		return new Layout(blocks, panel, width, y - ENTRY_GAP + (panel ? PADDING : 0));
+	}
+
+	void draw(Graphics2D g, Layout layout)
+	{
+		g.setFont(config.font().getFont());
+		FontMetrics fm = g.getFontMetrics();
+		if (layout.panel)
+		{
+			drawBackground(g, 0, layout.width, layout.height, config.backgroundColor());
+		}
+
+		for (Block block : layout.blocks)
+		{
+			Rectangle bounds = block.bounds;
+			withAlpha(g, block.alpha, () ->
+			{
+				if (!layout.panel)
+				{
+					drawBackground(g, bounds.y, bounds.width, bounds.height,
+						block.backgroundColor != null ? block.backgroundColor : config.backgroundColor());
+				}
+				else if (block.backgroundColor != null)
+				{
+					// Fill the entry's row inside the panel border
+					g.setColor(block.backgroundColor);
+					g.fillRect(PADDING / 2, bounds.y, bounds.width - PADDING, bounds.height);
+				}
+				drawBlock(g, fm, block);
+			});
+		}
+	}
+
+	/**
+	 * Draws a placeholder for a feed without entries.
+	 */
+	Dimension drawEmpty(Graphics2D g, int width)
+	{
+		g.setFont(config.font().getFont());
+		FontMetrics fm = g.getFontMetrics();
+		int height = fm.getHeight() + 2 * PADDING;
+		drawBackground(g, 0, width, height, config.backgroundColor());
+		String text = TextWrapper.truncate(EMPTY_TEXT, fm, width - 2 * PADDING);
+		drawText(g, text, PADDING, PADDING + fm.getAscent(), Color.GRAY);
+		return new Dimension(width, height);
+	}
+
+	private float alpha(FeedEntry entry, long now, long durationMs)
+	{
+		if (!config.fadeOut() || durationMs <= 0)
+		{
+			return 1f;
+		}
+		long remaining = durationMs - (now - entry.getTimestamp());
+		return Math.max(0f, Math.min(1f, remaining / (float) Math.min(FADE_MS, durationMs)));
+	}
+
+	private void drawBlock(Graphics2D g, FontMetrics fm, Block block)
+	{
+		int x = PADDING;
+		int baseline = block.textTop + fm.getAscent();
+		if (!block.prefix.isEmpty())
+		{
+			drawText(g, block.prefix, x, baseline, config.timestampColor());
+		}
+
+		for (int i = 0; i < block.lines.size(); i++)
+		{
+			int lineX = i == 0 ? x + block.prefixWidth : x;
+			drawText(g, block.lines.get(i), lineX, baseline + i * fm.getHeight(), block.textColor);
+		}
+
+		if (!block.count.isEmpty())
+		{
+			Font font = g.getFont();
+			g.setFont(COUNT_FONT);
+			int countBaseline = baseline + (block.lines.size() - 1) * fm.getHeight();
+			drawText(g, block.count, x + block.countX, countBaseline, config.timestampColor());
+			g.setFont(font);
+		}
+	}
+
+	private void drawBackground(Graphics2D g, int y, int width, int height, Color color)
+	{
+		background.setBackgroundColor(color);
+		background.setRectangle(new Rectangle(0, y, width, height));
+		background.render(g);
+	}
+
+	private static void drawText(Graphics2D g, String text, int x, int y, Color color)
+	{
+		g.setColor(Color.BLACK);
+		g.drawString(text, x + 1, y + 1);
+		g.setColor(color);
+		g.drawString(text, x, y);
+	}
+
+	private static void withAlpha(Graphics2D g, float alpha, Runnable draw)
+	{
+		if (alpha >= 1f)
+		{
+			draw.run();
+			return;
+		}
+
+		Composite original = g.getComposite();
+		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+		try
+		{
+			draw.run();
+		}
+		finally
+		{
+			g.setComposite(original);
+		}
+	}
+
+	@Value
+	static class Layout
+	{
+		List<Block> blocks;
+		/**
+		 * Whether all entries share one background instead of each having its own box.
+		 */
+		boolean panel;
+		int width;
+		int height;
+
+		@Nullable
+		Block blockAt(Point point)
+		{
+			for (Block block : blocks)
+			{
+				if (block.bounds.contains(point))
+				{
+					return block;
+				}
+			}
+			return null;
+		}
+	}
+
+	@Value
+	static class Block
+	{
+		/**
+		 * The full notification text, shown in a tooltip when truncated.
+		 */
+		String message;
+		boolean truncated;
+		/**
+		 * Area the entry occupies, for drawing its background and finding the hovered entry.
+		 */
+		Rectangle bounds;
+		int textTop;
+		String prefix;
+		int prefixWidth;
+		List<String> lines;
+		/**
+		 * Duplicate count such as "x3", drawn in a smaller font after the last line; empty if none.
+		 */
+		String count;
+		/**
+		 * X offset of the count from the start of the last line's row.
+		 */
+		int countX;
+		float alpha;
+		Color textColor;
+		/**
+		 * Highlight background color, or null to use the normal background.
+		 */
+		Color backgroundColor;
+	}
+}

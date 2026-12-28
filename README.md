@@ -13,6 +13,8 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Move the feed by holding <kbd>Alt</kbd> and dragging it. While <kbd>Alt</kbd> is held, the feed stays visible even when it has no notifications.
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
+- Ignore a notification with <kbd>Shift</kbd> + right-click on it → *Ignore*. This removes it from the feed and adds its text as a new line in *Ignored notifications*.
+- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but puts the time on its own line above the message. Right-click an entry → *Ignore* to ignore it, or edit the *Ignored notifications* list at the bottom.
 - When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Settings
