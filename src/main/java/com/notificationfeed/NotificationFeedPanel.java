@@ -7,6 +7,7 @@ import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import javax.swing.ImageIcon;
@@ -124,6 +125,7 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 				cards.add(createCard(customization));
 			}
 			showCards();
+			markDuplicates();
 		}
 		cards.forEach(CustomizationCard::update);
 
@@ -222,11 +224,11 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 		cards.add(target, card);
 		// Unlike removing and adding the card, this doesn't interrupt the drag or lose keyboard focus
 		cardList.setComponentZOrder(card, target);
+		save();
 		// Update positions now because the next drag event relies on them
 		cardList.doLayout();
 		cardList.revalidate();
 		cardList.repaint();
-		save();
 	}
 
 	private static int middle(CustomizationCard card)
@@ -241,7 +243,17 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 
 	private void save()
 	{
+		markDuplicates();
 		customizations.save(cardValues());
+	}
+
+	private void markDuplicates()
+	{
+		Set<Integer> duplicates = Customizations.findDuplicates(cardValues());
+		for (int i = 0; i < cards.size(); i++)
+		{
+			cards.get(i).setDuplicate(duplicates.contains(i));
+		}
 	}
 
 	private List<Customization> cardValues()

@@ -6,7 +6,10 @@ import com.google.gson.JsonSyntaxException;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
@@ -107,6 +110,36 @@ public class Customizations
 	{
 		Customization customization = find(message);
 		return customization != null && customization.isIgnore();
+	}
+
+	/**
+	 * Finds customizations that can never apply because an earlier one has the same filter. Disabled
+	 * customizations and those with a blank or invalid filter are skipped, since they don't match anything.
+	 *
+	 * @return the indexes of the later customizations
+	 */
+	static Set<Integer> findDuplicates(List<Customization> customizations)
+	{
+		Set<Integer> duplicates = new HashSet<>();
+		Set<String> seen = new HashSet<>();
+		for (int i = 0; i < customizations.size(); i++)
+		{
+			Customization customization = customizations.get(i);
+			String pattern = customization.getPattern();
+			MatchType matchType = customization.getMatchType();
+			if (!customization.isEnabled() || compile(pattern, matchType) == null)
+			{
+				continue;
+			}
+
+			// Case is significant in a regex even though matching ignores it, e.g. \d and \D
+			String filter = matchType == MatchType.REGEX ? pattern : pattern.trim().toLowerCase(Locale.ROOT);
+			if (!seen.add(matchType.name() + ':' + filter))
+			{
+				duplicates.add(i);
+			}
+		}
+		return duplicates;
 	}
 
 	/**

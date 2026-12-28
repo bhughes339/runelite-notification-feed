@@ -29,7 +29,7 @@ The bottom half of the side panel lists customizations, which hide or recolor th
 | Ignore | Don't show matching notifications |
 | Text / Background | Colors for matching notifications. Right-click to go back to the feed's normal color |
 
-If several customizations match a notification, only the topmost one is used. New ones are added at the top. Drag a card by the dots in its top-left corner to reorder it. Highlights from version 1.0.1 are converted to customizations automatically.
+If several customizations match a notification, only the topmost one is used. New ones are added at the top. Drag a card by the dots in its top-left corner to reorder it. A card is outlined in red if one above it has the same filter, because it would never be used. Highlights from version 1.0.1 are converted to customizations automatically.
 
 ## Settings
 

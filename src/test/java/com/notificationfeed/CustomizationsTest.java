@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import java.awt.Color;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import net.runelite.http.api.RuneLiteAPI;
 import org.junit.Test;
@@ -71,6 +73,27 @@ public class CustomizationsTest
 		assertEquals(color, customizations.find("Prayer is low"));
 		assertFalse(customizations.isIgnored("Prayer is low"));
 		assertTrue(customizations.isIgnored("Idle"));
+	}
+
+	@Test
+	public void findsLaterDuplicates()
+	{
+		Customization idle = Customization.create("*idle*");
+		assertEquals(Collections.singleton(2), Customizations.findDuplicates(Arrays.asList(
+			idle, Customization.create("*low*"), Customization.create(" *IDLE* ").withIgnore(true))));
+		assertEquals(new HashSet<>(Arrays.asList(1, 2)), Customizations.findDuplicates(Arrays.asList(idle, idle, idle)));
+	}
+
+	@Test
+	public void ignoresFiltersThatAreNotDuplicates()
+	{
+		Customization idle = Customization.create("idle");
+		Customization regex = idle.withMatchType(MatchType.REGEX);
+		assertTrue(Customizations.findDuplicates(Arrays.asList(idle, regex)).isEmpty());
+		assertTrue(Customizations.findDuplicates(Arrays.asList(idle.withEnabled(false), idle, idle.withEnabled(false))).isEmpty());
+		assertTrue(Customizations.findDuplicates(Arrays.asList(idle.withPattern(""), idle.withPattern(" "))).isEmpty());
+		assertTrue(Customizations.findDuplicates(Arrays.asList(regex.withPattern("("), regex.withPattern("("))).isEmpty());
+		assertTrue(Customizations.findDuplicates(Arrays.asList(regex.withPattern("\\d"), regex.withPattern("\\D"))).isEmpty());
 	}
 
 	@Test

@@ -43,7 +43,7 @@ class CustomizationCard extends JPanel
 	private final DragHandle dragHandle;
 
 	private final FilterField patternField;
-	private final JLabel error = new JLabel("Invalid regular expression");
+	private final JLabel error = new JLabel();
 	private final ColorChip textChip = new ColorChip("Text");
 	private final ColorChip backgroundChip = new ColorChip("Background");
 
@@ -52,6 +52,10 @@ class CustomizationCard extends JPanel
 	 */
 	@Getter
 	private Customization customization;
+	/**
+	 * Whether a card above has the same filter, so this one is never used.
+	 */
+	private boolean duplicate;
 
 	CustomizationCard(Customization customization, NotificationFeedConfig config, ColorPickerManager colorPickerManager,
 		Listener listener)
@@ -165,8 +169,20 @@ class CustomizationCard extends JPanel
 
 		boolean invalid = !customization.getPattern().trim().isEmpty()
 			&& Customizations.compile(customization.getPattern(), customization.getMatchType()) == null;
-		patternField.setInvalid(invalid);
-		error.setVisible(invalid);
+		patternField.setInvalid(invalid || duplicate);
+		error.setText(invalid ? "Invalid regular expression" : "Duplicate filter, customization ignored");
+		error.setToolTipText(duplicate ? "This customization is never used because the one above is checked first" : null);
+		error.setVisible(invalid || duplicate);
+	}
+
+	void setDuplicate(boolean duplicate)
+	{
+		if (this.duplicate != duplicate)
+		{
+			this.duplicate = duplicate;
+			update();
+			repaint();
+		}
 	}
 
 	private void drag(int handleY)
@@ -235,7 +251,8 @@ class CustomizationCard extends JPanel
 	{
 		Graphics2D g2d = CardGraphics.smooth(g);
 		CardGraphics.paintBox(g2d, this, CardGraphics.CARD,
-			dragHandle.isDragging() ? CardGraphics.ACCENT : CardGraphics.CARD);
+			dragHandle.isDragging() ? CardGraphics.ACCENT
+				: duplicate ? ColorScheme.PROGRESS_ERROR_COLOR : CardGraphics.CARD);
 		g2d.dispose();
 	}
 
