@@ -14,7 +14,7 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
 - Ignore a notification with <kbd>Shift</kbd> + right-click on it → *Ignore*. This removes it from the feed and adds its text as a new line in *Ignored notifications*.
-- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but puts the time on its own line above the message. Right-click an entry → *Ignore* to ignore it, or edit the *Ignored notifications* list at the bottom.
+- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Ignore* to ignore it, or edit the *Ignored notifications* list at the bottom.
 - When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Settings
@@ -39,7 +39,8 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 | Style | Separate boxes per notification, or one panel |
 | Timestamp | None, 24-hour, 12-hour (with or without seconds), relative ("2m ago"), or custom |
 | Custom timestamp | Format used by the Custom timestamp option, e.g. `HH:mm:ss` or `HH:mm ({relative})`. See below |
-| Align messages | Pad timestamps to the width of the longest one so messages line up |
+| Time on separate line | Show the time on its own line above the message. The side panel always does this |
+| Align messages | Pad timestamps to the width of the longest one so messages line up. Has no effect when the time is on a separate line |
 | Wrap long text | Wrap long notifications, or cut them off with "..." |
 | Font | Notification font |
 | Text / Timestamp / Background color | Colors |

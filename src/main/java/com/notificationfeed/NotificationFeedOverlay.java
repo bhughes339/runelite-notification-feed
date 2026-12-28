@@ -76,7 +76,8 @@ class NotificationFeedOverlay extends Overlay
 			return renderer.drawEmpty(g, width);
 		}
 
-		FeedRenderer.Layout layout = renderer.layout(entries, g::getFontMetrics, width, now, durationMs, false);
+		FeedRenderer.Layout layout = renderer.layout(entries, g::getFontMetrics, width, now, durationMs,
+			config.separateTimestamp());
 		renderer.draw(g, layout);
 
 		Point mouse = mouseInOverlay();
