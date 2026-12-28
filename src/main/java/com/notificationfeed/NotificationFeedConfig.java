@@ -15,6 +15,8 @@ import net.runelite.client.ui.overlay.components.ComponentConstants;
 public interface NotificationFeedConfig extends Config
 {
 	String GROUP = "notificationfeed";
+	String IGNORED_NOTIFICATIONS = "ignoredNotifications";
+	String CUSTOMIZATIONS = "customizations";
 
 	@ConfigSection(
 		name = "Feed",
@@ -29,30 +31,6 @@ public interface NotificationFeedConfig extends Config
 		position = 1
 	)
 	String appearanceSection = "appearance";
-
-	@ConfigSection(
-		name = "Highlight 1",
-		description = "Change the colors of notifications matching a pattern",
-		position = 2,
-		closedByDefault = true
-	)
-	String highlight1Section = "highlight1";
-
-	@ConfigSection(
-		name = "Highlight 2",
-		description = "Change the colors of notifications matching a pattern",
-		position = 3,
-		closedByDefault = true
-	)
-	String highlight2Section = "highlight2";
-
-	@ConfigSection(
-		name = "Highlight 3",
-		description = "Change the colors of notifications matching a pattern",
-		position = 4,
-		closedByDefault = true
-	)
-	String highlight3Section = "highlight3";
 
 	// Feed
 
@@ -148,14 +126,26 @@ public interface NotificationFeedConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "ignoredNotifications",
+		keyName = IGNORED_NOTIFICATIONS,
 		name = "Ignored notifications",
 		description = "Notifications matching any of these lines are not shown. One per line; supports * wildcards"
-			+ " and is case-insensitive. e.g. *is now idle*",
+			+ " and is case-insensitive. e.g. *is now idle*. Notifications can also be ignored by"
+			+ " customizing them in the Notification Feed side panel.",
 		position = 7,
 		section = feedSection
 	)
 	default String ignoredNotifications()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = CUSTOMIZATIONS,
+		name = "Customizations",
+		description = "JSON list of the customizations edited in the side panel",
+		hidden = true
+	)
+	default String customizations()
 	{
 		return "";
 	}
@@ -200,10 +190,23 @@ public interface NotificationFeedConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "separateTimestamp",
+		name = "Time on separate line",
+		description = "Show the time on its own line above the message. The side panel always does this.",
+		position = 3,
+		section = appearanceSection
+	)
+	default boolean separateTimestamp()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "alignMessages",
 		name = "Align messages",
-		description = "Pad timestamps to the width of the longest one so all messages start at the same position",
-		position = 3,
+		description = "Pad timestamps to the width of the longest one so all messages start at the same position."
+			+ " Has no effect when the time is on a separate line.",
+		position = 4,
 		section = appearanceSection
 	)
 	default boolean alignMessages()
@@ -216,7 +219,7 @@ public interface NotificationFeedConfig extends Config
 		name = "Wrap long text",
 		description = "Wrap long notifications onto multiple lines instead of cutting them off."
 			+ " Resize the feed by Alt-dragging its edge.",
-		position = 4,
+		position = 5,
 		section = appearanceSection
 	)
 	default boolean wrapText()
@@ -228,7 +231,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "font",
 		name = "Font",
 		description = "Font used for notification text",
-		position = 5,
+		position = 6,
 		section = appearanceSection
 	)
 	default FontType font()
@@ -240,7 +243,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "textColor",
 		name = "Text color",
 		description = "Color of notification text",
-		position = 6,
+		position = 7,
 		section = appearanceSection
 	)
 	default Color textColor()
@@ -252,7 +255,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "timestampColor",
 		name = "Timestamp color",
 		description = "Color of timestamps and duplicate counts",
-		position = 7,
+		position = 8,
 		section = appearanceSection
 	)
 	default Color timestampColor()
@@ -265,170 +268,11 @@ public interface NotificationFeedConfig extends Config
 		keyName = "backgroundColor",
 		name = "Background color",
 		description = "Background color of the feed",
-		position = 8,
+		position = 9,
 		section = appearanceSection
 	)
 	default Color backgroundColor()
 	{
 		return ComponentConstants.STANDARD_BACKGROUND_COLOR;
-	}
-
-	// Highlight 1
-
-	@ConfigItem(
-		keyName = "highlight1Pattern",
-		name = "Pattern",
-		description = "Notifications matching any of these lines use the colors below. One per line;"
-			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
-		position = 0,
-		section = highlight1Section
-	)
-	default String highlight1Pattern()
-	{
-		return "";
-	}
-
-	@ConfigItem(
-		keyName = "highlight1MatchType",
-		name = "Match type",
-		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
-			+ " Regex: a Java regular expression that can match anywhere in the notification.",
-		position = 1,
-		section = highlight1Section
-	)
-	default HighlightMatchType highlight1MatchType()
-	{
-		return HighlightMatchType.WILDCARD;
-	}
-
-	@ConfigItem(
-		keyName = "highlight1TextColor",
-		name = "Text color",
-		description = "Color of the text of matching notifications",
-		position = 2,
-		section = highlight1Section
-	)
-	default Color highlight1TextColor()
-	{
-		return Color.WHITE;
-	}
-
-	@Alpha
-	@ConfigItem(
-		keyName = "highlight1BackgroundColor",
-		name = "Background color",
-		description = "Background color of matching notifications",
-		position = 3,
-		section = highlight1Section
-	)
-	default Color highlight1BackgroundColor()
-	{
-		return new Color(0x80, 0x1E, 0x1E, 0x9C);
-	}
-
-	// Highlight 2
-
-	@ConfigItem(
-		keyName = "highlight2Pattern",
-		name = "Pattern",
-		description = "Notifications matching any of these lines use the colors below. One per line;"
-			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
-		position = 0,
-		section = highlight2Section
-	)
-	default String highlight2Pattern()
-	{
-		return "";
-	}
-
-	@ConfigItem(
-		keyName = "highlight2MatchType",
-		name = "Match type",
-		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
-			+ " Regex: a Java regular expression that can match anywhere in the notification.",
-		position = 1,
-		section = highlight2Section
-	)
-	default HighlightMatchType highlight2MatchType()
-	{
-		return HighlightMatchType.WILDCARD;
-	}
-
-	@ConfigItem(
-		keyName = "highlight2TextColor",
-		name = "Text color",
-		description = "Color of the text of matching notifications",
-		position = 2,
-		section = highlight2Section
-	)
-	default Color highlight2TextColor()
-	{
-		return Color.WHITE;
-	}
-
-	@Alpha
-	@ConfigItem(
-		keyName = "highlight2BackgroundColor",
-		name = "Background color",
-		description = "Background color of matching notifications",
-		position = 3,
-		section = highlight2Section
-	)
-	default Color highlight2BackgroundColor()
-	{
-		return new Color(0x1E, 0x64, 0x1E, 0x9C);
-	}
-
-	// Highlight 3
-
-	@ConfigItem(
-		keyName = "highlight3Pattern",
-		name = "Pattern",
-		description = "Notifications matching any of these lines use the colors below. One per line;"
-			+ " case-insensitive. If several highlights match, the lowest-numbered one is used.",
-		position = 0,
-		section = highlight3Section
-	)
-	default String highlight3Pattern()
-	{
-		return "";
-	}
-
-	@ConfigItem(
-		keyName = "highlight3MatchType",
-		name = "Match type",
-		description = "Wildcard: * matches anything and the pattern must match the whole notification, e.g. *is now idle*."
-			+ " Regex: a Java regular expression that can match anywhere in the notification.",
-		position = 1,
-		section = highlight3Section
-	)
-	default HighlightMatchType highlight3MatchType()
-	{
-		return HighlightMatchType.WILDCARD;
-	}
-
-	@ConfigItem(
-		keyName = "highlight3TextColor",
-		name = "Text color",
-		description = "Color of the text of matching notifications",
-		position = 2,
-		section = highlight3Section
-	)
-	default Color highlight3TextColor()
-	{
-		return Color.WHITE;
-	}
-
-	@Alpha
-	@ConfigItem(
-		keyName = "highlight3BackgroundColor",
-		name = "Background color",
-		description = "Background color of matching notifications",
-		position = 3,
-		section = highlight3Section
-	)
-	default Color highlight3BackgroundColor()
-	{
-		return new Color(0x1E, 0x3C, 0x80, 0x9C);
 	}
 }
