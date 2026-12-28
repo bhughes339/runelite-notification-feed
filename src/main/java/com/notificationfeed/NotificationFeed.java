@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.inject.Singleton;
 
 /**
@@ -65,11 +66,11 @@ public class NotificationFeed
 	}
 
 	/**
-	 * Removes all entries with the given message.
+	 * Removes all entries whose message matches the filter.
 	 */
-	public synchronized void remove(String message)
+	public synchronized void removeIf(Predicate<String> filter)
 	{
-		entries.removeIf(entry -> entry.getMessage().equals(message));
+		entries.removeIf(entry -> filter.test(entry.getMessage()));
 	}
 
 	public synchronized void clear()

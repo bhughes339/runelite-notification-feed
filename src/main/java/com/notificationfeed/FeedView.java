@@ -23,7 +23,7 @@ class FeedView extends JComponent
 	private final FeedRenderer renderer;
 	private List<FeedEntry> entries = Collections.emptyList();
 
-	FeedView(FeedRenderer renderer, Consumer<String> onIgnore)
+	FeedView(FeedRenderer renderer, Consumer<String> onCustomize)
 	{
 		this.renderer = renderer;
 		// Any non-null text registers the component for tooltips; see getToolTipText(MouseEvent)
@@ -33,13 +33,13 @@ class FeedView extends JComponent
 			@Override
 			public void mousePressed(MouseEvent e)
 			{
-				showMenu(e, onIgnore);
+				showMenu(e, onCustomize);
 			}
 
 			@Override
 			public void mouseReleased(MouseEvent e)
 			{
-				showMenu(e, onIgnore);
+				showMenu(e, onCustomize);
 			}
 		});
 	}
@@ -62,22 +62,22 @@ class FeedView extends JComponent
 		repaint();
 	}
 
-	private void showMenu(MouseEvent e, Consumer<String> onIgnore)
+	private void showMenu(MouseEvent e, Consumer<String> onCustomize)
 	{
 		// The popup trigger is on press or release depending on the platform
 		FeedRenderer.Block block = e.isPopupTrigger() ? blockAt(e.getPoint()) : null;
 		if (block != null)
 		{
-			createMenu(block.getMessage(), onIgnore).show(this, e.getX(), e.getY());
+			createMenu(block.getMessage(), onCustomize).show(this, e.getX(), e.getY());
 		}
 	}
 
-	static JPopupMenu createMenu(String message, Consumer<String> onIgnore)
+	static JPopupMenu createMenu(String message, Consumer<String> onCustomize)
 	{
-		JMenuItem ignore = new JMenuItem("Ignore");
-		ignore.addActionListener(e -> onIgnore.accept(message));
+		JMenuItem customize = new JMenuItem("Customize");
+		customize.addActionListener(e -> onCustomize.accept(message));
 		JPopupMenu menu = new JPopupMenu();
-		menu.add(ignore);
+		menu.add(customize);
 		return menu;
 	}
 

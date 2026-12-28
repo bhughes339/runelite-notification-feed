@@ -14,8 +14,22 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
 - Ignore a notification with <kbd>Shift</kbd> + right-click on it → *Ignore*. This removes it from the feed and adds its text as a new line in *Ignored notifications*.
-- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Ignore* to ignore it, or edit the *Ignored notifications* list at the bottom.
+- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Customize* to change how it looks or ignore it. See [Customizations](#customizations).
 - When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
+
+## Customizations
+
+The bottom half of the side panel lists customizations, which hide or recolor the notifications matching a filter. Click **+** to add an empty one, or right-click a recent notification → *Customize* to start from its text.
+
+| Field | Description |
+| --- | --- |
+| Toggle | Turns the customization on or off |
+| Glob / Regex | *Glob*: `*` matches anything, `?` matches one character, and the filter must match the whole notification (e.g. `*is now idle*`). *Regex*: a Java regular expression that can match anywhere in the notification (e.g. `hitpoints\|prayer`) |
+| Filter | Notification text to match, case-insensitive. A blank filter matches nothing. Press <kbd>Enter</kbd> or click elsewhere to apply it |
+| Ignore | Don't show matching notifications |
+| Text / Background | Colors for matching notifications. Right-click to go back to the feed's normal color |
+
+If several customizations match a notification, only the topmost one is used. New ones are added at the top. Highlights from version 1.0.1 are converted to customizations automatically.
 
 ## Settings
 
@@ -44,16 +58,6 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 | Wrap long text | Wrap long notifications, or cut them off with "..." |
 | Font | Notification font |
 | Text / Timestamp / Background color | Colors |
-
-**Highlight 1–3**
-
-Change the colors of notifications that match a pattern. If more than one highlight matches, the lowest-numbered one wins.
-
-| Setting | Description |
-| --- | --- |
-| Pattern | Patterns to match, one per line, case-insensitive. Leave blank to turn the highlight off |
-| Match type | *Wildcard*: `*` matches anything, and the pattern must match the whole notification (e.g. `*is now idle*`). *Regex*: a Java regular expression that can match anywhere in the notification (e.g. `hitpoints|prayer`) |
-| Text / Background color | Colors used for matching notifications |
 
 ### Custom timestamp format
 

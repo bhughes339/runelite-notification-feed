@@ -20,7 +20,7 @@ public class FeedRendererTest
 			}
 		};
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		FeedRenderer renderer = new FeedRenderer(config, new Highlighter());
+		FeedRenderer renderer = new FeedRenderer(config, new Customizations(null, null));
 		return renderer.layout(Collections.singletonList(new FeedEntry("Idle", 0, 1)), g::getFontMetrics, 200, 0, 0,
 			separateTimestamp).getBlocks().get(0);
 	}

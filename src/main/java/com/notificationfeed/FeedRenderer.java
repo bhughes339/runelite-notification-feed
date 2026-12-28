@@ -36,15 +36,15 @@ class FeedRenderer
 	private static final Font COUNT_FONT = FontManager.getRunescapeSmallFont();
 
 	private final NotificationFeedConfig config;
-	private final Highlighter highlighter;
+	private final Customizations customizations;
 	private final BackgroundComponent background = new BackgroundComponent();
 	private CustomTimestampFormat customTimestampFormat = CustomTimestampFormat.compile(null);
 
 	@Inject
-	FeedRenderer(NotificationFeedConfig config, Highlighter highlighter)
+	FeedRenderer(NotificationFeedConfig config, Customizations customizations)
 	{
 		this.config = config;
-		this.highlighter = highlighter;
+		this.customizations = customizations;
 	}
 
 	/**
@@ -144,11 +144,11 @@ class FeedRenderer
 				: new Rectangle(0, y, width, textHeight + 2 * PADDING);
 			y += (panel ? textHeight : bounds.height) + ENTRY_GAP;
 
-			Highlighter.Highlight highlight = highlighter.find(entry.getMessage());
+			Customization customization = customizations.find(entry.getMessage());
 			blocks.add(new Block(entry.getMessage(), truncated, bounds, textTop, prefix, prefixWidth, lines, count, countX,
 				alpha(entry, now, durationMs),
-				highlight != null ? highlight.getTextColor() : config.textColor(),
-				highlight != null ? highlight.getBackgroundColor() : null));
+				customization != null ? customization.textColorOr(config.textColor()) : config.textColor(),
+				customization != null ? customization.backgroundColorOr(null) : null));
 		}
 		return new Layout(blocks, panel, width, y - ENTRY_GAP + (panel ? PADDING : 0));
 	}
@@ -319,7 +319,7 @@ class FeedRenderer
 		float alpha;
 		Color textColor;
 		/**
-		 * Highlight background color, or null to use the normal background.
+		 * Customized background color, or null to use the normal background.
 		 */
 		Color backgroundColor;
 	}

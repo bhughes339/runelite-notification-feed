@@ -1,83 +1,86 @@
 package com.notificationfeed;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
+import java.awt.GridLayout;
+import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
+import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.SwingUtil;
 
 /**
- * Side panel with a longer-lasting copy of the feed and an editor for the ignore list. Must only be
- * used on the Swing thread.
+ * Side panel with a longer-lasting copy of the feed in the top half and an editor for customizations in
+ * the bottom half. Must only be used on the Swing thread.
  */
 class NotificationFeedPanel extends PluginPanel
 {
 	private static final int GAP = 6;
-	private static final int IGNORED_HEIGHT = 180;
 	private static final int UPDATE_INTERVAL_MS = 1000;
 
 	private final NotificationFeedPlugin plugin;
 	private final NotificationFeedConfig config;
 	private final NotificationFeed history;
+	private final Customizations customizations;
+	private final ColorPickerManager colorPickerManager;
 
 	private final FeedView feedView;
 	private final JScrollPane feedScroll;
-	private final JTextArea ignoredText = new JTextArea();
+	private final JPanel cardList = new CardList();
+	private final JScrollPane cardScroll = scroll(cardList);
+	private final List<CustomizationCard> cards = new ArrayList<>();
 	/**
 	 * Keeps relative timestamps current while the panel is open.
 	 */
 	private final Timer updateTimer;
-	/**
-	 * The ignore list as last loaded or saved, used to tell whether the text box has unsaved edits.
-	 */
-	private String savedIgnored = "";
 	private boolean active;
 
 	NotificationFeedPanel(NotificationFeedPlugin plugin, NotificationFeedConfig config, NotificationFeed history,
-		FeedRenderer renderer)
+		FeedRenderer renderer, Customizations customizations, ColorPickerManager colorPickerManager)
 	{
 		super(false);
 		this.plugin = plugin;
 		this.config = config;
 		this.history = history;
+		this.customizations = customizations;
+		this.colorPickerManager = colorPickerManager;
 
-		setLayout(new BorderLayout(0, 2 * GAP));
+		setLayout(new GridLayout(2, 1, 0, 2 * GAP));
 		setBorder(new EmptyBorder(BORDER_OFFSET, BORDER_OFFSET, BORDER_OFFSET, BORDER_OFFSET));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		feedView = new FeedView(renderer, this::ignore);
+		feedView = new FeedView(renderer, this::addCustomization);
 		feedScroll = scroll(feedView);
-		add(section("Recent notifications", "Right-click a notification to ignore it", feedScroll), BorderLayout.CENTER);
+		add(section("Recent Notifications", "Right-click a notification to customize it", null, feedScroll));
 
-		ignoredText.setLineWrap(true);
-		ignoredText.setWrapStyleWord(true);
-		ignoredText.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		ignoredText.setBorder(new EmptyBorder(5, 5, 5, 5));
-		ignoredText.addFocusListener(new FocusAdapter()
-		{
-			@Override
-			public void focusLost(FocusEvent e)
-			{
-				saveIgnored();
-			}
-		});
-		JPanel ignored = section("Ignored notifications", "One per line; supports * wildcards and is case-insensitive",
-			scroll(ignoredText));
-		ignored.setPreferredSize(new Dimension(0, IGNORED_HEIGHT));
-		add(ignored, BorderLayout.SOUTH);
+		JButton addButton = new JButton(new ImageIcon(ImageUtil.loadImageResource(getClass(), "add_icon.png")));
+		addButton.setRolloverIcon(new ImageIcon(ImageUtil.loadImageResource(getClass(), "add_icon_hover.png")));
+		addButton.setToolTipText("Add a customization");
+		SwingUtil.removeButtonDecorations(addButton);
+		addButton.addActionListener(e -> addCustomization(""));
+		add(section("Customizations", "If several customizations match a notification, the topmost one is used",
+			addButton, cardScroll));
+		showCards();
 
 		updateTimer = new Timer(UPDATE_INTERVAL_MS, e -> feedView.update());
 	}
@@ -93,7 +96,7 @@ class NotificationFeedPanel extends PluginPanel
 	@Override
 	public void onDeactivate()
 	{
-		saveIgnored();
+		commitPatterns();
 		active = false;
 		updateTimer.stop();
 	}
@@ -108,12 +111,17 @@ class NotificationFeedPanel extends PluginPanel
 			return;
 		}
 
-		String ignored = config.ignoredNotifications();
-		if (!ignored.equals(savedIgnored))
+		// Changes made in this panel are already shown. Leave the cards alone so they keep focus.
+		if (!customizations.getAll().equals(cardValues()))
 		{
-			savedIgnored = ignored;
-			ignoredText.setText(ignored);
+			cards.clear();
+			for (Customization customization : customizations.getAll())
+			{
+				cards.add(createCard(customization));
+			}
+			showCards();
 		}
+		cards.forEach(CustomizationCard::update);
 
 		List<FeedEntry> entries = history.snapshot(System.currentTimeMillis(), 0, NotificationFeedPlugin.HISTORY_SIZE);
 		entries.removeIf(entry -> plugin.isIgnored(entry.getMessage()));
@@ -133,33 +141,91 @@ class NotificationFeedPanel extends PluginPanel
 		}
 	}
 
-	private void saveIgnored()
+	/**
+	 * Adds a customization above the others, so that it takes priority over them.
+	 */
+	void addCustomization(String pattern)
 	{
-		String text = ignoredText.getText();
-		if (!text.equals(savedIgnored))
+		commitPatterns();
+		CustomizationCard card = createCard(Customization.create(pattern));
+		cards.add(0, card);
+		showCards();
+		save();
+		cardScroll.getVerticalScrollBar().setValue(0);
+		card.focusPattern();
+	}
+
+	private void deleteCard(CustomizationCard card)
+	{
+		if (cards.remove(card))
 		{
-			savedIgnored = text;
-			plugin.setIgnoredNotifications(text);
+			showCards();
+			save();
 		}
 	}
 
-	private void ignore(String message)
+	private CustomizationCard createCard(Customization customization)
 	{
-		// Keep any edits still being typed in the text box
-		saveIgnored();
-		plugin.ignore(message);
+		return new CustomizationCard(customization, config, colorPickerManager, this::cardChanged, this::deleteCard);
 	}
 
-	private static JPanel section(String title, String tooltip, JScrollPane content)
+	private void cardChanged(CustomizationCard card)
+	{
+		// A removed card can still report changes, e.g. when it loses focus or its color picker closes
+		if (cards.contains(card))
+		{
+			save();
+		}
+	}
+
+	private void commitPatterns()
+	{
+		cards.forEach(CustomizationCard::commitPattern);
+	}
+
+	private void save()
+	{
+		customizations.save(cardValues());
+	}
+
+	private List<Customization> cardValues()
+	{
+		return cards.stream().map(CustomizationCard::getCustomization).collect(Collectors.toList());
+	}
+
+	private void showCards()
+	{
+		cardList.removeAll();
+		cards.forEach(cardList::add);
+		if (cards.isEmpty())
+		{
+			JLabel empty = new JLabel("<html>Click + to add a customization, or<br>right-click a notification above.</html>");
+			empty.setFont(FontManager.getRunescapeSmallFont());
+			empty.setForeground(Color.GRAY);
+			cardList.add(empty);
+		}
+		cardList.revalidate();
+		cardList.repaint();
+	}
+
+	private static JPanel section(String title, String tooltip, @Nullable JButton button, JScrollPane content)
 	{
 		JLabel label = new JLabel(title);
 		label.setFont(FontManager.getRunescapeBoldFont());
 		label.setForeground(ColorScheme.BRAND_ORANGE);
 		label.setToolTipText(tooltip);
 
+		JPanel header = new JPanel(new BorderLayout());
+		header.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		header.add(label, BorderLayout.CENTER);
+		if (button != null)
+		{
+			header.add(button, BorderLayout.EAST);
+		}
+
 		JPanel section = new JPanel(new BorderLayout(0, GAP));
 		section.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		section.add(label, BorderLayout.NORTH);
+		section.add(header, BorderLayout.NORTH);
 		section.add(content, BorderLayout.CENTER);
 		return section;
 	}
@@ -171,5 +237,47 @@ class NotificationFeedPanel extends PluginPanel
 		scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 		scrollPane.setBorder(null);
 		return scrollPane;
+	}
+
+	/**
+	 * Column of cards that is always as wide as the scroll pane showing it.
+	 */
+	private static class CardList extends JPanel implements Scrollable
+	{
+		CardList()
+		{
+			super(new DynamicGridLayout(0, 1, 0, GAP));
+			setBackground(ColorScheme.DARK_GRAY_COLOR);
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize()
+		{
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return visible.height;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth()
+		{
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight()
+		{
+			return false;
+		}
 	}
 }

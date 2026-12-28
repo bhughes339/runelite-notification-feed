@@ -14,13 +14,13 @@ public class IgnoreTest
 	}
 
 	@Test
-	public void removesAllEntriesWithMessage()
+	public void removesAllMatchingEntries()
 	{
 		NotificationFeed feed = new NotificationFeed();
 		feed.add("a", 1, false, 0, 10);
 		feed.add("b", 2, false, 0, 10);
 		feed.add("a", 3, false, 0, 10);
-		feed.remove("a");
+		feed.removeIf("a"::equals);
 		assertEquals(1, feed.snapshot(4, 0, 10).size());
 		assertEquals("b", feed.snapshot(4, 0, 10).get(0).getMessage());
 	}

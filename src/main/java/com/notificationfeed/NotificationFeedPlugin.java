@@ -11,10 +11,12 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NotificationFired;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
@@ -51,13 +53,16 @@ public class NotificationFeedPlugin extends Plugin
 	private NotificationFeed feed;
 
 	@Inject
-	private Highlighter highlighter;
+	private Customizations customizations;
 
 	@Inject
 	private FeedRenderer panelRenderer;
 
 	@Inject
 	private ClientToolbar clientToolbar;
+
+	@Inject
+	private ColorPickerManager colorPickerManager;
 
 	/**
 	 * Copy of the feed for the side panel, where entries stay after they expire from the overlay.
@@ -79,10 +84,11 @@ public class NotificationFeedPlugin extends Plugin
 	protected void startUp()
 	{
 		loadIgnoredPatterns();
-		highlighter.load(config);
+		customizations.migrateHighlights();
+		customizations.load();
 		overlayManager.add(overlay);
 
-		panel = new NotificationFeedPanel(this, config, history, panelRenderer);
+		panel = new NotificationFeedPanel(this, config, history, panelRenderer, customizations, colorPickerManager);
 		navigationButton = NavigationButton.builder()
 			.tooltip("Notification Feed")
 			.icon(ImageUtil.loadImageResource(NotificationFeedPlugin.class, "panel_icon.png"))
@@ -102,7 +108,7 @@ public class NotificationFeedPlugin extends Plugin
 		panel = null;
 		feed.clear();
 		history.clear();
-		highlighter.clear();
+		customizations.clear();
 	}
 
 	@Subscribe
@@ -116,12 +122,21 @@ public class NotificationFeedPlugin extends Plugin
 		if (NotificationFeedConfig.IGNORED_NOTIFICATIONS.equals(event.getKey()))
 		{
 			loadIgnoredPatterns();
+			feed.removeIf(this::isIgnored);
 		}
-		else if (event.getKey().startsWith("highlight"))
+		else if (NotificationFeedConfig.CUSTOMIZATIONS.equals(event.getKey()))
 		{
-			highlighter.load(config);
+			customizations.load();
+			feed.removeIf(this::isIgnored);
 		}
 		refreshPanel();
+	}
+
+	@Subscribe
+	public void onProfileChanged(ProfileChanged event)
+	{
+		// The new profile may not have been used since highlights were replaced
+		customizations.migrateHighlights();
 	}
 
 	// Fired by RuneLite's Notifier for every enabled notification, whether or not the client is
@@ -145,20 +160,15 @@ public class NotificationFeedPlugin extends Plugin
 	}
 
 	/**
-	 * Adds the message to the ignore list and removes it from the feed.
+	 * Adds the message to the ignore list, which also removes it from the feed.
 	 */
 	void ignore(String message)
 	{
 		if (!isIgnored(message))
 		{
-			setIgnoredNotifications(appendLine(config.ignoredNotifications(), message));
+			configManager.setConfiguration(NotificationFeedConfig.GROUP, NotificationFeedConfig.IGNORED_NOTIFICATIONS,
+				appendLine(config.ignoredNotifications(), message));
 		}
-		feed.remove(message);
-	}
-
-	void setIgnoredNotifications(String patterns)
-	{
-		configManager.setConfiguration(NotificationFeedConfig.GROUP, NotificationFeedConfig.IGNORED_NOTIFICATIONS, patterns);
 	}
 
 	private void refreshPanel()
@@ -195,7 +205,7 @@ public class NotificationFeedPlugin extends Plugin
 				return true;
 			}
 		}
-		return false;
+		return customizations.isIgnored(message);
 	}
 
 	private void loadIgnoredPatterns()
