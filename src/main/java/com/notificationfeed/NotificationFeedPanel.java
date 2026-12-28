@@ -33,9 +33,13 @@ import net.runelite.client.util.SwingUtil;
  * Side panel with a longer-lasting copy of the feed in the top half and an editor for customizations in
  * the bottom half. Must only be used on the Swing thread.
  */
-class NotificationFeedPanel extends PluginPanel
+class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Listener
 {
 	private static final int GAP = 6;
+	/**
+	 * How close to the edge of the card list a drag has to be to scroll it.
+	 */
+	private static final int DRAG_SCROLL_MARGIN = 20;
 	private static final int UPDATE_INTERVAL_MS = 1000;
 
 	private final NotificationFeedPlugin plugin;
@@ -155,7 +159,8 @@ class NotificationFeedPanel extends PluginPanel
 		card.focusPattern();
 	}
 
-	private void deleteCard(CustomizationCard card)
+	@Override
+	public void cardDeleted(CustomizationCard card)
 	{
 		if (cards.remove(card))
 		{
@@ -166,16 +171,67 @@ class NotificationFeedPanel extends PluginPanel
 
 	private CustomizationCard createCard(Customization customization)
 	{
-		return new CustomizationCard(customization, config, colorPickerManager, this::cardChanged, this::deleteCard);
+		return new CustomizationCard(customization, config, colorPickerManager, this);
 	}
 
-	private void cardChanged(CustomizationCard card)
+	@Override
+	public void cardChanged(CustomizationCard card)
 	{
 		// A removed card can still report changes, e.g. when it loses focus or its color picker closes
 		if (cards.contains(card))
 		{
 			save();
 		}
+	}
+
+	@Override
+	public void cardDragged(CustomizationCard card, int y)
+	{
+		int listY = card.getY() + y;
+		int index = cards.indexOf(card);
+		if (index < 0)
+		{
+			return;
+		}
+
+		// Trade places with each neighbor whose middle the mouse has passed
+		int target = index;
+		while (target > 0 && listY < middle(cards.get(target - 1)))
+		{
+			target--;
+		}
+		while (target < cards.size() - 1 && listY > middle(cards.get(target + 1)))
+		{
+			target++;
+		}
+		cardMoved(card, target - index);
+		cardList.scrollRectToVisible(new Rectangle(0, listY - DRAG_SCROLL_MARGIN, 1, 2 * DRAG_SCROLL_MARGIN));
+	}
+
+	@Override
+	public void cardMoved(CustomizationCard card, int places)
+	{
+		int index = cards.indexOf(card);
+		int target = index + places;
+		if (index < 0 || places == 0 || target < 0 || target >= cards.size())
+		{
+			return;
+		}
+
+		cards.remove(index);
+		cards.add(target, card);
+		// Unlike removing and adding the card, this doesn't interrupt the drag or lose keyboard focus
+		cardList.setComponentZOrder(card, target);
+		// Update positions now because the next drag event relies on them
+		cardList.doLayout();
+		cardList.revalidate();
+		cardList.repaint();
+		save();
+	}
+
+	private static int middle(CustomizationCard card)
+	{
+		return card.getY() + card.getHeight() / 2;
 	}
 
 	private void commitPatterns()

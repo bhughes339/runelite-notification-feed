@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import lombok.Getter;
 import net.runelite.client.ui.ColorScheme;
@@ -38,7 +39,8 @@ class CustomizationCard extends JPanel
 
 	private final NotificationFeedConfig config;
 	private final ColorPickerManager colorPickerManager;
-	private final Consumer<CustomizationCard> onChange;
+	private final Listener listener;
+	private final DragHandle dragHandle;
 
 	private final FilterField patternField;
 	private final JLabel error = new JLabel("Invalid regular expression");
@@ -52,16 +54,18 @@ class CustomizationCard extends JPanel
 	private Customization customization;
 
 	CustomizationCard(Customization customization, NotificationFeedConfig config, ColorPickerManager colorPickerManager,
-		Consumer<CustomizationCard> onChange, Consumer<CustomizationCard> onDelete)
+		Listener listener)
 	{
 		this.customization = customization;
 		this.config = config;
 		this.colorPickerManager = colorPickerManager;
-		this.onChange = onChange;
+		this.listener = listener;
 
 		setLayout(new BorderLayout(0, 6));
 		setOpaque(false);
 		setBorder(new EmptyBorder(PADDING, PADDING, PADDING, PADDING));
+
+		dragHandle = new DragHandle(this::drag, this::repaint, places -> listener.cardMoved(this, places));
 
 		ToggleSwitch enabled = new ToggleSwitch(customization.isEnabled());
 		enabled.setToolTipText("Turn this customization on or off");
@@ -74,12 +78,15 @@ class CustomizationCard extends JPanel
 		CardGraphics.initButton(delete);
 		delete.setRolloverIcon(DELETE_HOVER);
 		delete.setToolTipText("Delete this customization");
-		delete.addActionListener(e -> onDelete.accept(this));
+		delete.addActionListener(e -> listener.cardDeleted(this));
 
 		JPanel controls = row(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		controls.add(matchType);
 		JPanel header = row(new BorderLayout(PADDING, 0));
-		header.add(enabled, BorderLayout.WEST);
+		JPanel start = row(new BorderLayout(PADDING, 0));
+		start.add(dragHandle, BorderLayout.WEST);
+		start.add(enabled, BorderLayout.CENTER);
+		header.add(start, BorderLayout.WEST);
 		header.add(new FadingPanel(controls), BorderLayout.CENTER);
 		header.add(delete, BorderLayout.EAST);
 
@@ -162,6 +169,12 @@ class CustomizationCard extends JPanel
 		error.setVisible(invalid);
 	}
 
+	private void drag(int handleY)
+	{
+		repaint();
+		listener.cardDragged(this, SwingUtilities.convertPoint(dragHandle, 0, handleY, this).y);
+	}
+
 	private void edit(UnaryOperator<Customization> edit)
 	{
 		commitPattern();
@@ -173,7 +186,7 @@ class CustomizationCard extends JPanel
 		customization = changed;
 		update();
 		repaint();
-		onChange.accept(this);
+		listener.cardChanged(this);
 	}
 
 	private void initColorChip(ColorChip chip, String title, boolean alphaHidden, Consumer<Integer> onPick)
@@ -221,7 +234,8 @@ class CustomizationCard extends JPanel
 	protected void paintComponent(Graphics g)
 	{
 		Graphics2D g2d = CardGraphics.smooth(g);
-		CardGraphics.paintBox(g2d, this, CardGraphics.CARD, CardGraphics.CARD);
+		CardGraphics.paintBox(g2d, this, CardGraphics.CARD,
+			dragHandle.isDragging() ? CardGraphics.ACCENT : CardGraphics.CARD);
 		g2d.dispose();
 	}
 
@@ -235,6 +249,23 @@ class CustomizationCard extends JPanel
 	private static ImageIcon icon(String name)
 	{
 		return new ImageIcon(ImageUtil.loadImageResource(CustomizationCard.class, name));
+	}
+
+	interface Listener
+	{
+		void cardChanged(CustomizationCard card);
+
+		void cardDeleted(CustomizationCard card);
+
+		/**
+		 * @param y mouse position relative to the card
+		 */
+		void cardDragged(CustomizationCard card, int y);
+
+		/**
+		 * @param places number of places to move down, or up if negative
+		 */
+		void cardMoved(CustomizationCard card, int places);
 	}
 
 	/**
