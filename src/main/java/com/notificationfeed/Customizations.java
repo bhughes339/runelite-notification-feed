@@ -29,6 +29,7 @@ public class Customizations
 {
 	private static final Splitter LINE_SPLITTER = Splitter.on('\n').trimResults().omitEmptyStrings();
 	private static final int LEGACY_HIGHLIGHTS = 3;
+	private static final String LEGACY_IGNORED = "ignoredNotifications";
 
 	private final ConfigManager configManager;
 	private final Gson gson;
@@ -219,9 +220,50 @@ public class Customizations
 	}
 
 	/**
-	 * Converts the "Highlight 1-3" settings of version 1.0.1 to customizations and removes the old settings.
+	 * Converts the settings that customizations replaced and removes the old settings.
 	 */
-	public void migrateHighlights()
+	public void migrateLegacySettings()
+	{
+		migrateHighlights();
+		migrateIgnored();
+	}
+
+	/**
+	 * Converts the "Ignored notifications" setting of version 1.0.2 and earlier.
+	 */
+	private void migrateIgnored()
+	{
+		String patterns = configManager.getConfiguration(NotificationFeedConfig.GROUP, LEGACY_IGNORED);
+		if (patterns == null)
+		{
+			return;
+		}
+
+		List<Customization> migrated = fromIgnored(patterns);
+		if (!migrated.isEmpty())
+		{
+			// The setting took priority over customizations, so these go first
+			migrated.addAll(parse(gson,
+				configManager.getConfiguration(NotificationFeedConfig.GROUP, NotificationFeedConfig.CUSTOMIZATIONS)));
+			save(migrated);
+		}
+		configManager.unsetConfiguration(NotificationFeedConfig.GROUP, LEGACY_IGNORED);
+	}
+
+	static List<Customization> fromIgnored(String patterns)
+	{
+		List<Customization> converted = new ArrayList<>();
+		for (String pattern : LINE_SPLITTER.split(patterns))
+		{
+			converted.add(Customization.create(pattern).withIgnore(true));
+		}
+		return converted;
+	}
+
+	/**
+	 * Converts the "Highlight 1-3" settings of version 1.0.1.
+	 */
+	private void migrateHighlights()
 	{
 		List<Customization> migrated = new ArrayList<>();
 		for (int i = 1; i <= LEGACY_HIGHLIGHTS; i++)

@@ -43,7 +43,6 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 	private static final int DRAG_SCROLL_MARGIN = 20;
 	private static final int UPDATE_INTERVAL_MS = 1000;
 
-	private final NotificationFeedPlugin plugin;
 	private final NotificationFeedConfig config;
 	private final NotificationFeed history;
 	private final Customizations customizations;
@@ -60,11 +59,9 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 	private final Timer updateTimer;
 	private boolean active;
 
-	NotificationFeedPanel(NotificationFeedPlugin plugin, NotificationFeedConfig config, NotificationFeed history,
-		FeedRenderer renderer, Customizations customizations, ColorPickerManager colorPickerManager)
+	NotificationFeedPanel(NotificationFeedConfig config, NotificationFeed history, FeedRenderer renderer, Customizations customizations, ColorPickerManager colorPickerManager)
 	{
 		super(false);
-		this.plugin = plugin;
 		this.config = config;
 		this.history = history;
 		this.customizations = customizations;
@@ -74,7 +71,13 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 		setBorder(new EmptyBorder(BORDER_OFFSET, BORDER_OFFSET, BORDER_OFFSET, BORDER_OFFSET));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		feedView = new FeedView(renderer, this::addCustomization);
+		feedView = new FeedView(renderer, message ->
+		{
+			if (!highlightExisting(message))
+			{
+				addCard(message).focusPattern();
+			}
+		});
 		feedScroll = scroll(feedView);
 		add(section("Recent Notifications", "Right-click a notification to customize it", null, feedScroll));
 
@@ -82,7 +85,7 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 		addButton.setRolloverIcon(new ImageIcon(ImageUtil.loadImageResource(getClass(), "add_icon_hover.png")));
 		addButton.setToolTipText("Add a customization");
 		SwingUtil.removeButtonDecorations(addButton);
-		addButton.addActionListener(e -> addCustomization(""));
+		addButton.addActionListener(e -> addCard("").focusPattern());
 		add(section("Customizations", "If several customizations match a notification, the topmost one is used",
 			addButton, cardScroll));
 		showCards();
@@ -102,6 +105,7 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 	public void onDeactivate()
 	{
 		commitPatterns();
+		clearHighlight();
 		active = false;
 		updateTimer.stop();
 	}
@@ -116,21 +120,11 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 			return;
 		}
 
-		// Changes made in this panel are already shown. Leave the cards alone so they keep focus.
-		if (!customizations.getAll().equals(cardValues()))
-		{
-			cards.clear();
-			for (Customization customization : customizations.getAll())
-			{
-				cards.add(createCard(customization));
-			}
-			showCards();
-			markDuplicates();
-		}
+		syncCards();
 		cards.forEach(CustomizationCard::update);
 
 		List<FeedEntry> entries = history.snapshot(System.currentTimeMillis(), 0, NotificationFeedPlugin.HISTORY_SIZE);
-		entries.removeIf(entry -> plugin.isIgnored(entry.getMessage()));
+		entries.removeIf(entry -> customizations.isIgnored(entry.getMessage()));
 
 		// Follow new notifications if they are added at the bottom and the user hasn't scrolled up
 		JScrollBar scrollBar = feedScroll.getVerticalScrollBar();
@@ -148,17 +142,78 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 	}
 
 	/**
-	 * Adds a customization above the others, so that it takes priority over them.
+	 * Shows the saved customizations if they differ from the current cards.
 	 */
-	void addCustomization(String pattern)
+	private void syncCards()
+	{
+		// Changes made in this panel are already shown. Leave the cards alone so they keep focus.
+		if (!customizations.getAll().equals(cardValues()))
+		{
+			cards.clear();
+			for (Customization customization : customizations.getAll())
+			{
+				cards.add(createCard(customization));
+			}
+			showCards();
+			markDuplicates();
+		}
+	}
+
+	/**
+	 * Highlights the customization for a message until it is clicked or the panel is closed, adding one if
+	 * there is none. Doesn't take keyboard focus, since the user is still in the game.
+	 */
+	void customize(String message)
+	{
+		if (!highlightExisting(message))
+		{
+			addCard(message).setHighlighted(true);
+		}
+	}
+
+	/**
+	 * Highlights and scrolls to the topmost customization whose filter is the message's text, ignoring case
+	 * like matching does.
+	 *
+	 * @return false if there is none
+	 */
+	private boolean highlightExisting(String message)
 	{
 		commitPatterns();
+		syncCards();
+		for (CustomizationCard card : cards)
+		{
+			if (card.getCustomization().getPattern().trim().equalsIgnoreCase(message))
+			{
+				clearHighlight();
+				card.setHighlighted(true);
+				// The panel may have just been opened, so wait until it has been laid out
+				SwingUtilities.invokeLater(() ->
+				{
+					cardScroll.validate();
+					cardList.scrollRectToVisible(card.getBounds());
+				});
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Adds a customization above the others, so that it takes priority over them.
+	 */
+	private CustomizationCard addCard(String pattern)
+	{
+		commitPatterns();
+		clearHighlight();
+		// Saving replaces all customizations, so don't start from outdated cards
+		syncCards();
 		CustomizationCard card = createCard(Customization.create(pattern));
 		cards.add(0, card);
 		showCards();
 		save();
 		cardScroll.getVerticalScrollBar().setValue(0);
-		card.focusPattern();
+		return card;
 	}
 
 	@Override
@@ -234,6 +289,11 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 	private static int middle(CustomizationCard card)
 	{
 		return card.getY() + card.getHeight() / 2;
+	}
+
+	private void clearHighlight()
+	{
+		cards.forEach(card -> card.setHighlighted(false));
 	}
 
 	private void commitPatterns()

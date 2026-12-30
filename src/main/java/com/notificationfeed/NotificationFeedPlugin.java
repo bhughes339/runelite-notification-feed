@@ -1,9 +1,6 @@
 package com.notificationfeed;
 
-import com.google.common.base.Splitter;
 import com.google.inject.Provides;
-import java.util.Collections;
-import java.util.List;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +17,6 @@ import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
-import net.runelite.client.util.WildcardMatcher;
 
 @Slf4j
 @PluginDescriptor(
@@ -35,13 +31,8 @@ public class NotificationFeedPlugin extends Plugin
 	 */
 	static final int HISTORY_SIZE = 50;
 
-	private static final Splitter LINE_SPLITTER = Splitter.on('\n').trimResults().omitEmptyStrings();
-
 	@Inject
 	private NotificationFeedConfig config;
-
-	@Inject
-	private ConfigManager configManager;
 
 	@Inject
 	private OverlayManager overlayManager;
@@ -72,8 +63,6 @@ public class NotificationFeedPlugin extends Plugin
 	private NotificationFeedPanel panel;
 	private NavigationButton navigationButton;
 
-	private volatile List<String> ignoredPatterns = Collections.emptyList();
-
 	@Provides
 	NotificationFeedConfig provideConfig(ConfigManager configManager)
 	{
@@ -83,12 +72,11 @@ public class NotificationFeedPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		loadIgnoredPatterns();
-		customizations.migrateHighlights();
+		customizations.migrateLegacySettings();
 		customizations.load();
 		overlayManager.add(overlay);
 
-		panel = new NotificationFeedPanel(this, config, history, panelRenderer, customizations, colorPickerManager);
+		panel = new NotificationFeedPanel(config, history, panelRenderer, customizations, colorPickerManager);
 		navigationButton = NavigationButton.builder()
 			.tooltip("Notification Feed")
 			.icon(ImageUtil.loadImageResource(NotificationFeedPlugin.class, "panel_icon.png"))
@@ -119,15 +107,10 @@ public class NotificationFeedPlugin extends Plugin
 			return;
 		}
 
-		if (NotificationFeedConfig.IGNORED_NOTIFICATIONS.equals(event.getKey()))
-		{
-			loadIgnoredPatterns();
-			feed.removeIf(this::isIgnored);
-		}
-		else if (NotificationFeedConfig.CUSTOMIZATIONS.equals(event.getKey()))
+		if (NotificationFeedConfig.CUSTOMIZATIONS.equals(event.getKey()))
 		{
 			customizations.load();
-			feed.removeIf(this::isIgnored);
+			feed.removeIf(customizations::isIgnored);
 		}
 		refreshPanel();
 	}
@@ -135,8 +118,8 @@ public class NotificationFeedPlugin extends Plugin
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
-		// The new profile may not have been used since highlights were replaced
-		customizations.migrateHighlights();
+		// The new profile may not have been used since customizations were added
+		customizations.migrateLegacySettings();
 	}
 
 	// Fired by RuneLite's Notifier for every enabled notification, whether or not the client is
@@ -145,7 +128,7 @@ public class NotificationFeedPlugin extends Plugin
 	public void onNotificationFired(NotificationFired event)
 	{
 		String message = clean(event.getMessage());
-		if (message.isEmpty() || isIgnored(message))
+		if (message.isEmpty() || customizations.isIgnored(message))
 		{
 			return;
 		}
@@ -160,15 +143,18 @@ public class NotificationFeedPlugin extends Plugin
 	}
 
 	/**
-	 * Adds the message to the ignore list, which also removes it from the feed.
+	 * Opens the side panel with a customization for the message.
 	 */
-	void ignore(String message)
+	void customize(String message)
 	{
-		if (!isIgnored(message))
+		SwingUtilities.invokeLater(() ->
 		{
-			configManager.setConfiguration(NotificationFeedConfig.GROUP, NotificationFeedConfig.IGNORED_NOTIFICATIONS,
-				appendLine(config.ignoredNotifications(), message));
-		}
+			if (panel != null)
+			{
+				clientToolbar.openPanel(navigationButton);
+				panel.customize(message);
+			}
+		});
 	}
 
 	private void refreshPanel()
@@ -182,11 +168,6 @@ public class NotificationFeedPlugin extends Plugin
 		});
 	}
 
-	static String appendLine(String text, String line)
-	{
-		return text.isEmpty() || text.endsWith("\n") ? text + line : text + "\n" + line;
-	}
-
 	static String clean(String message)
 	{
 		if (message == null)
@@ -194,22 +175,5 @@ public class NotificationFeedPlugin extends Plugin
 			return "";
 		}
 		return Text.removeTags(message).replaceAll("\\s+", " ").trim();
-	}
-
-	boolean isIgnored(String message)
-	{
-		for (String pattern : ignoredPatterns)
-		{
-			if (WildcardMatcher.matches(pattern, message))
-			{
-				return true;
-			}
-		}
-		return customizations.isIgnored(message);
-	}
-
-	private void loadIgnoredPatterns()
-	{
-		ignoredPatterns = LINE_SPLITTER.splitToList(config.ignoredNotifications());
 	}
 }

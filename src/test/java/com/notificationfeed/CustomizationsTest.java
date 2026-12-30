@@ -127,4 +127,18 @@ public class CustomizationsTest
 		assertTrue(Customizations.fromHighlight("", "WILDCARD", Color.WHITE, Color.RED).isEmpty());
 		assertTrue(Customizations.fromHighlight(null, null, null, null).isEmpty());
 	}
+
+	@Test
+	public void convertsIgnoredLines()
+	{
+		List<Customization> converted = Customizations.fromIgnored("*idle*\n\n [Zezima] hi ");
+		assertEquals(Arrays.asList(
+			new Customization(true, "*idle*", MatchType.GLOB, true, null, null),
+			new Customization(true, "[Zezima] hi", MatchType.GLOB, true, null, null)), converted);
+		Customizations customizations = of(converted.toArray(new Customization[0]));
+		assertTrue(customizations.isIgnored("You are now IDLE!"));
+		assertTrue(customizations.isIgnored("[Zezima] hi"));
+		assertFalse(customizations.isIgnored("[Zezima] hi there"));
+		assertTrue(Customizations.fromIgnored("").isEmpty());
+	}
 }

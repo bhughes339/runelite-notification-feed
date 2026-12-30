@@ -15,7 +15,6 @@ import net.runelite.client.ui.overlay.components.ComponentConstants;
 public interface NotificationFeedConfig extends Config
 {
 	String GROUP = "notificationfeed";
-	String IGNORED_NOTIFICATIONS = "ignoredNotifications";
 	String CUSTOMIZATIONS = "customizations";
 
 	@ConfigSection(
@@ -123,20 +122,6 @@ public interface NotificationFeedConfig extends Config
 	default boolean showWhenEmpty()
 	{
 		return false;
-	}
-
-	@ConfigItem(
-		keyName = IGNORED_NOTIFICATIONS,
-		name = "Ignored notifications",
-		description = "Notifications matching any of these lines are not shown. One per line; supports * wildcards"
-			+ " and is case-insensitive. e.g. *is now idle*. Notifications can also be ignored by"
-			+ " customizing them in the Notification Feed side panel.",
-		position = 7,
-		section = feedSection
-	)
-	default String ignoredNotifications()
-	{
-		return "";
 	}
 
 	@ConfigItem(

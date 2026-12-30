@@ -13,13 +13,13 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Move the feed by holding <kbd>Alt</kbd> and dragging it. While <kbd>Alt</kbd> is held, the feed stays visible even when it has no notifications.
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
-- Ignore a notification with <kbd>Shift</kbd> + right-click on it → *Ignore*. This removes it from the feed and adds its text as a new line in *Ignored notifications*.
+- Customize or ignore a notification with <kbd>Shift</kbd> + right-click on it → *Customize*. This opens the side panel with a new customization for its text, which flashes briefly and stays outlined in orange until you click it or leave the panel. If there already is a customization with exactly that text, it is highlighted instead. See [Customizations](#customizations).
 - Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Customize* to change how it looks or ignore it. See [Customizations](#customizations).
 - When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Customizations
 
-The bottom half of the side panel lists customizations, which hide or recolor the notifications matching a filter. Click **+** to add an empty one, or right-click a recent notification → *Customize* to start from its text.
+The bottom half of the side panel lists customizations, which hide or recolor the notifications matching a filter. Click **+** to add an empty one, or right-click a recent notification (<kbd>Shift</kbd> + right-click in the feed) → *Customize* to start from its text.
 
 | Field | Description |
 | --- | --- |
@@ -29,7 +29,7 @@ The bottom half of the side panel lists customizations, which hide or recolor th
 | Ignore | Don't show matching notifications |
 | Text / Background | Colors for matching notifications. Right-click to go back to the feed's normal color |
 
-If several customizations match a notification, only the topmost one is used. New ones are added at the top. Drag a card by the dots in its top-left corner to reorder it. A card is outlined in red if one above it has the same filter, because it would never be used. Highlights from version 1.0.1 are converted to customizations automatically.
+If several customizations match a notification, only the topmost one is used. New ones are added at the top. Drag a card by the dots in its top-left corner to reorder it. A card is outlined in red if one above it has the same filter, because it would never be used. Highlights and ignored notifications from earlier versions are converted to customizations automatically.
 
 ## Settings
 
@@ -44,7 +44,6 @@ If several customizations match a notification, only the topmost one is used. Ne
 | Collapse duplicates | Merge repeats of the same notification into one entry with a count |
 | Duplicate time limit | Minutes after which a repeat starts a new entry instead of collapsing (0 = no limit) |
 | Show when empty | Keep a placeholder visible when there are no notifications |
-| Ignored notifications | Wildcard patterns, one per line, e.g. `*is now idle*` |
 
 **Appearance**
 

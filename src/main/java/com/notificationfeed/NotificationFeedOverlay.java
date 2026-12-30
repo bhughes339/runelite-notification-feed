@@ -125,7 +125,7 @@ class NotificationFeedOverlay extends Overlay
 			// Capture the message so the entry still applies to the clicked notification if the feed
 			// changes while the menu is open
 			String message = menuMessage;
-			addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Ignore", TARGET, e -> plugin.ignore(message));
+			addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Customize", TARGET, e -> plugin.customize(message));
 		}
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Clear", TARGET, e -> feed.clear());
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, TARGET);
