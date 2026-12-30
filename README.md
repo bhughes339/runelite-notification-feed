@@ -57,6 +57,7 @@ If several customizations match a notification, only the topmost one is used. Ne
 | Align messages | Pad timestamps to the width of the longest one so messages line up. Has no effect when the time is on a separate line |
 | Wrap long text | Wrap long notifications, or cut them off with "..." |
 | Font | Notification font |
+| Timestamp font | Timestamp font. Starts out the same as the notification font |
 | Text / Timestamp / Background color | Colors |
 
 ### Custom timestamp format

@@ -240,10 +240,23 @@ public interface NotificationFeedConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "timestampFont",
+		name = "Timestamp font",
+		description = "Font used for timestamps",
+		position = 7,
+		section = appearanceSection
+	)
+	default FontType timestampFont()
+	{
+		// Timestamps used the notification font before this setting existed, so start from the user's choice
+		return font();
+	}
+
+	@ConfigItem(
 		keyName = "textColor",
 		name = "Text color",
 		description = "Color of notification text",
-		position = 7,
+		position = 8,
 		section = appearanceSection
 	)
 	default Color textColor()
@@ -255,7 +268,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "timestampColor",
 		name = "Timestamp color",
 		description = "Color of timestamps and duplicate counts",
-		position = 8,
+		position = 9,
 		section = appearanceSection
 	)
 	default Color timestampColor()
@@ -268,7 +281,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "backgroundColor",
 		name = "Background color",
 		description = "Background color of the feed",
-		position = 9,
+		position = 10,
 		section = appearanceSection
 	)
 	default Color backgroundColor()

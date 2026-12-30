@@ -65,6 +65,7 @@ class FeedRenderer
 		}
 
 		FontMetrics fm = metrics.apply(config.font().getFont());
+		FontMetrics timestampFm = metrics.apply(config.timestampFont().getFont());
 		FontMetrics countFm = metrics.apply(COUNT_FONT);
 		int textWidth = width - 2 * PADDING;
 		boolean panel = config.style() == FeedStyle.PANEL;
@@ -88,7 +89,7 @@ class FeedRenderer
 			prefixes.add(prefix);
 			if (!prefix.isEmpty())
 			{
-				alignedPrefixWidth = Math.max(alignedPrefixWidth, fm.stringWidth(prefix) + spaceWidth);
+				alignedPrefixWidth = Math.max(alignedPrefixWidth, timestampFm.stringWidth(prefix) + spaceWidth);
 			}
 		}
 		boolean align = config.alignMessages();
@@ -99,7 +100,7 @@ class FeedRenderer
 			String prefix = prefixes.get(i);
 			int prefixWidth = separateTimestamp ? 0
 				: align ? alignedPrefixWidth
-				: prefix.isEmpty() ? 0 : fm.stringWidth(prefix) + spaceWidth;
+				: prefix.isEmpty() ? 0 : timestampFm.stringWidth(prefix) + spaceWidth;
 
 			String count = entry.getCount() > 1 ? "x" + entry.getCount() : "";
 			int countWidth = count.isEmpty() ? 0 : spaceWidth + countFm.stringWidth(count);
@@ -136,8 +137,28 @@ class FeedRenderer
 			int countX = (last == 0 ? prefixWidth : 0)
 				+ (lastLine.isEmpty() ? 0 : fm.stringWidth(lastLine) + spaceWidth);
 
-			int textHeight = lines.size() * fm.getHeight();
+			// The first line may hold the timestamp, the message or both, sharing a baseline
+			int ascent = fm.getAscent();
+			int belowBaseline = fm.getHeight() - ascent;
+			if (!prefix.isEmpty())
+			{
+				boolean timestampOnly = lines.get(0).isEmpty();
+				int timestampAscent = timestampFm.getAscent();
+				int belowTimestamp = timestampFm.getHeight() - timestampAscent;
+				ascent = timestampOnly ? timestampAscent : Math.max(ascent, timestampAscent);
+				belowBaseline = timestampOnly ? belowTimestamp : Math.max(belowBaseline, belowTimestamp);
+			}
+			int firstLineHeight = ascent + belowBaseline;
+
 			int textTop = panel ? y : y + PADDING;
+			int[] baselines = new int[lines.size()];
+			baselines[0] = textTop + ascent;
+			for (int line = 1; line < baselines.length; line++)
+			{
+				baselines[line] = textTop + firstLineHeight + (line - 1) * fm.getHeight() + fm.getAscent();
+			}
+
+			int textHeight = firstLineHeight + (lines.size() - 1) * fm.getHeight();
 			// Panel rows extend halfway into the gaps around them
 			Rectangle bounds = panel
 				? new Rectangle(0, y - ENTRY_GAP / 2, width, textHeight + ENTRY_GAP)
@@ -145,7 +166,7 @@ class FeedRenderer
 			y += (panel ? textHeight : bounds.height) + ENTRY_GAP;
 
 			Customization customization = customizations.find(entry.getMessage());
-			blocks.add(new Block(entry.getMessage(), truncated, bounds, textTop, prefix, prefixWidth, lines, count, countX,
+			blocks.add(new Block(entry.getMessage(), truncated, bounds, prefix, prefixWidth, lines, baselines, count, countX,
 				alpha(entry, now, durationMs),
 				customization != null ? customization.textColorOr(config.textColor()) : config.textColor(),
 				customization != null ? customization.backgroundColorOr(null) : null));
@@ -155,8 +176,6 @@ class FeedRenderer
 
 	void draw(Graphics2D g, Layout layout)
 	{
-		g.setFont(config.font().getFont());
-		FontMetrics fm = g.getFontMetrics();
 		if (layout.panel)
 		{
 			drawBackground(g, 0, layout.width, layout.height, config.backgroundColor());
@@ -178,7 +197,7 @@ class FeedRenderer
 					g.setColor(block.backgroundColor);
 					g.fillRect(PADDING / 2, bounds.y, bounds.width - PADDING, bounds.height);
 				}
-				drawBlock(g, fm, block);
+				drawBlock(g, block);
 			});
 		}
 	}
@@ -207,28 +226,26 @@ class FeedRenderer
 		return Math.max(0f, Math.min(1f, remaining / (float) Math.min(FADE_MS, durationMs)));
 	}
 
-	private void drawBlock(Graphics2D g, FontMetrics fm, Block block)
+	private void drawBlock(Graphics2D g, Block block)
 	{
 		int x = PADDING;
-		int baseline = block.textTop + fm.getAscent();
 		if (!block.prefix.isEmpty())
 		{
-			drawText(g, block.prefix, x, baseline, config.timestampColor());
+			g.setFont(config.timestampFont().getFont());
+			drawText(g, block.prefix, x, block.baselines[0], config.timestampColor());
 		}
 
+		g.setFont(config.font().getFont());
 		for (int i = 0; i < block.lines.size(); i++)
 		{
 			int lineX = i == 0 ? x + block.prefixWidth : x;
-			drawText(g, block.lines.get(i), lineX, baseline + i * fm.getHeight(), block.textColor);
+			drawText(g, block.lines.get(i), lineX, block.baselines[i], block.textColor);
 		}
 
 		if (!block.count.isEmpty())
 		{
-			Font font = g.getFont();
 			g.setFont(COUNT_FONT);
-			int countBaseline = baseline + (block.lines.size() - 1) * fm.getHeight();
-			drawText(g, block.count, x + block.countX, countBaseline, config.timestampColor());
-			g.setFont(font);
+			drawText(g, block.count, x + block.countX, block.baselines[block.lines.size() - 1], config.timestampColor());
 		}
 	}
 
@@ -304,10 +321,13 @@ class FeedRenderer
 		 * Area the entry occupies, for drawing its background and finding the hovered entry.
 		 */
 		Rectangle bounds;
-		int textTop;
 		String prefix;
 		int prefixWidth;
 		List<String> lines;
+		/**
+		 * Y position of the baseline of each line.
+		 */
+		int[] baselines;
 		/**
 		 * Duplicate count such as "x3", drawn in a smaller font after the last line; empty if none.
 		 */

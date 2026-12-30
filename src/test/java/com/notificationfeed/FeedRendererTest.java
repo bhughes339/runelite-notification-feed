@@ -1,15 +1,22 @@
 package com.notificationfeed;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.Collections;
+import net.runelite.client.config.FontType;
 import org.junit.Test;
 
 public class FeedRendererTest
 {
 	private static FeedRenderer.Block layout(TimestampStyle timestampStyle, boolean separateTimestamp)
+	{
+		return layout(timestampStyle, separateTimestamp, FontType.REGULAR);
+	}
+
+	private static FeedRenderer.Block layout(TimestampStyle timestampStyle, boolean separateTimestamp, FontType timestampFont)
 	{
 		NotificationFeedConfig config = new NotificationFeedConfig()
 		{
@@ -17,6 +24,12 @@ public class FeedRendererTest
 			public TimestampStyle timestampStyle()
 			{
 				return timestampStyle;
+			}
+
+			@Override
+			public FontType timestampFont()
+			{
+				return timestampFont;
 			}
 		};
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
@@ -36,5 +49,31 @@ public class FeedRendererTest
 	public void noBlankLineWithoutTimestamp()
 	{
 		assertEquals(Collections.singletonList("Idle"), layout(TimestampStyle.NONE, true).getLines());
+	}
+
+	@Test
+	public void largeTimestampFontMakesRoomForItself()
+	{
+		FontType large = FontType.REGULAR.withSize(32);
+		for (boolean separate : new boolean[]{false, true})
+		{
+			FeedRenderer.Block normal = layout(TimestampStyle.RELATIVE, separate);
+			FeedRenderer.Block enlarged = layout(TimestampStyle.RELATIVE, separate, large);
+			int last = normal.getBaselines().length - 1;
+			int growth = enlarged.getBounds().height - normal.getBounds().height;
+			assertTrue(growth > 0);
+			assertTrue(enlarged.getBaselines()[0] > normal.getBaselines()[0]);
+			// Text on the last line stays inside the box
+			assertTrue(enlarged.getBaselines()[last] <= normal.getBaselines()[last] + growth);
+		}
+		assertTrue(layout(TimestampStyle.RELATIVE, false, large).getPrefixWidth()
+			> layout(TimestampStyle.RELATIVE, false).getPrefixWidth());
+	}
+
+	@Test
+	public void timestampFontDoesNotAffectEntriesWithoutTimestamp()
+	{
+		assertEquals(layout(TimestampStyle.NONE, false).getBounds(),
+			layout(TimestampStyle.NONE, false, FontType.REGULAR.withSize(32)).getBounds());
 	}
 }
