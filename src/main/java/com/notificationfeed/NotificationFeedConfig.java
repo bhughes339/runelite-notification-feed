@@ -192,7 +192,8 @@ public interface NotificationFeedConfig extends Config
 	@ConfigItem(
 		keyName = "separateTimestamp",
 		name = "Time on separate line",
-		description = "Show the time on its own line above the message. The side panel always does this.",
+		description = "Show the time on its own line above the message, with any duplicate count to the right of it."
+			+ " The side panel always does this.",
 		position = 3,
 		section = appearanceSection
 	)
@@ -242,7 +243,7 @@ public interface NotificationFeedConfig extends Config
 	@ConfigItem(
 		keyName = "timestampFont",
 		name = "Timestamp font",
-		description = "Font used for timestamps",
+		description = "Font used for timestamps, and for duplicate counts when the time is on a separate line",
 		position = 7,
 		section = appearanceSection
 	)

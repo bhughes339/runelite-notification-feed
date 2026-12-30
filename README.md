@@ -53,11 +53,11 @@ If several customizations match a notification, only the topmost one is used. Ne
 | Style | Separate boxes per notification, or one panel |
 | Timestamp | None, 24-hour, 12-hour (with or without seconds), relative ("2m ago"), or custom |
 | Custom timestamp | Format used by the Custom timestamp option, e.g. `HH:mm:ss` or `HH:mm ({relative})`. See below |
-| Time on separate line | Show the time on its own line above the message. The side panel always does this |
+| Time on separate line | Show the time on its own line above the message, with any duplicate count at the right end of that line. The side panel always does this |
 | Align messages | Pad timestamps to the width of the longest one so messages line up. Has no effect when the time is on a separate line |
 | Wrap long text | Wrap long notifications, or cut them off with "..." |
 | Font | Notification font |
-| Timestamp font | Timestamp font. Starts out the same as the notification font |
+| Timestamp font | Timestamp font, also used for duplicate counts when the time is on a separate line. Starts out the same as the notification font |
 | Text / Timestamp / Background color | Colors |
 
 ### Custom timestamp format

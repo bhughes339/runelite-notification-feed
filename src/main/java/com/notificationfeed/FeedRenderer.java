@@ -53,7 +53,8 @@ class FeedRenderer
 	 * @param chronological     entries to lay out, oldest first
 	 * @param metrics           looks up the metrics of a font on the target surface
 	 * @param durationMs        how long entries stay, for fading them out; 0 or less means forever
-	 * @param separateTimestamp put timestamps on their own line above the message
+	 * @param separateTimestamp put timestamps on their own line above the message, with any duplicate
+	 *                          count at the right end of that line
 	 */
 	Layout layout(List<FeedEntry> chronological, Function<Font, FontMetrics> metrics, int width, long now, long durationMs,
 		boolean separateTimestamp)
@@ -103,7 +104,9 @@ class FeedRenderer
 				: prefix.isEmpty() ? 0 : timestampFm.stringWidth(prefix) + spaceWidth;
 
 			String count = entry.getCount() > 1 ? "x" + entry.getCount() : "";
-			int countWidth = count.isEmpty() ? 0 : spaceWidth + countFm.stringWidth(count);
+			boolean timestampRow = separateTimestamp && !prefix.isEmpty();
+			// Space the count takes up after the message; none when it goes on the timestamp's row
+			int countWidth = count.isEmpty() || timestampRow ? 0 : spaceWidth + countFm.stringWidth(count);
 
 			List<String> lines;
 			boolean truncated = false;
@@ -125,17 +128,26 @@ class FeedRenderer
 				lines = Collections.singletonList(line);
 			}
 
-			if (separateTimestamp && !prefix.isEmpty())
+			if (timestampRow)
 			{
 				// The timestamp is drawn on the first line, so leave that one blank
 				lines = new ArrayList<>(lines);
 				lines.add(0, "");
 			}
 
-			int last = lines.size() - 1;
-			String lastLine = lines.get(last);
-			int countX = (last == 0 ? prefixWidth : 0)
-				+ (lastLine.isEmpty() ? 0 : fm.stringWidth(lastLine) + spaceWidth);
+			int countX;
+			if (timestampRow)
+			{
+				// Right-aligned, unless that would overlap a long timestamp
+				countX = Math.max(textWidth - timestampFm.stringWidth(count), timestampFm.stringWidth(prefix) + spaceWidth);
+			}
+			else
+			{
+				int last = lines.size() - 1;
+				String lastLine = lines.get(last);
+				countX = (last == 0 ? prefixWidth : 0)
+					+ (lastLine.isEmpty() ? 0 : fm.stringWidth(lastLine) + spaceWidth);
+			}
 
 			// The first line may hold the timestamp, the message or both, sharing a baseline
 			int ascent = fm.getAscent();
@@ -166,8 +178,8 @@ class FeedRenderer
 			y += (panel ? textHeight : bounds.height) + ENTRY_GAP;
 
 			Customization customization = customizations.find(entry.getMessage());
-			blocks.add(new Block(entry.getMessage(), truncated, bounds, prefix, prefixWidth, lines, baselines, count, countX,
-				alpha(entry, now, durationMs),
+			blocks.add(new Block(entry.getMessage(), truncated, bounds, prefix, prefixWidth, lines, baselines, count,
+				timestampRow, countX, alpha(entry, now, durationMs),
 				customization != null ? customization.textColorOr(config.textColor()) : config.textColor(),
 				customization != null ? customization.backgroundColorOr(null) : null));
 		}
@@ -244,8 +256,9 @@ class FeedRenderer
 
 		if (!block.count.isEmpty())
 		{
-			g.setFont(COUNT_FONT);
-			drawText(g, block.count, x + block.countX, block.baselines[block.lines.size() - 1], config.timestampColor());
+			g.setFont(block.countOnTimestampRow ? config.timestampFont().getFont() : COUNT_FONT);
+			int countBaseline = block.baselines[block.countOnTimestampRow ? 0 : block.baselines.length - 1];
+			drawText(g, block.count, x + block.countX, countBaseline, config.timestampColor());
 		}
 	}
 
@@ -329,11 +342,16 @@ class FeedRenderer
 		 */
 		int[] baselines;
 		/**
-		 * Duplicate count such as "x3", drawn in a smaller font after the last line; empty if none.
+		 * Duplicate count such as "x3"; empty if none.
 		 */
 		String count;
 		/**
-		 * X offset of the count from the start of the last line's row.
+		 * Whether the count is drawn in the timestamp font on the timestamp's own row, instead of in a smaller
+		 * font after the last line.
+		 */
+		boolean countOnTimestampRow;
+		/**
+		 * X offset of the count from the start of its row.
 		 */
 		int countX;
 		float alpha;
