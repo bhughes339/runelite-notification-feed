@@ -13,8 +13,8 @@ This plugin is similar to another active plugin, [Notification Panel](https://ru
 - Move the feed by holding <kbd>Alt</kbd> and dragging it. While <kbd>Alt</kbd> is held, the feed stays visible even when it has no notifications.
 - Resize the feed's width by holding <kbd>Alt</kbd> and dragging the edges of the box.
 - Clear the feed with <kbd>Shift</kbd> + right-click → *Clear*.
-- Customize or ignore a notification with <kbd>Shift</kbd> + right-click on it → *Customize*. This opens the side panel with a new customization for its text, which flashes briefly and stays outlined in orange until you click it or leave the panel. If there already is a customization with exactly that text, it is highlighted instead. See [Customizations](#customizations).
-- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Customize* to change how it looks or ignore it. See [Customizations](#customizations).
+- Customize or hide a notification with <kbd>Shift</kbd> + right-click on it → *Customize*. This opens the side panel with a new customization for its text, which flashes briefly and stays outlined in orange until you click it or leave the panel. If there already is a customization with exactly that text, it is highlighted instead. See [Customizations](#customizations).
+- Open the Notification Feed side panel (bell icon) to see the last 50 entries, including ones that have already left the feed. It uses the same appearance and duplicate settings as the feed, but always puts the time on its own line above the message. Right-click an entry → *Customize* to change how it looks or hide it. See [Customizations](#customizations).
 - When *Wrap long text* is off, hover over a notification cut off with "..." to see its full text.
 
 ## Customizations
@@ -25,8 +25,8 @@ The bottom half of the side panel lists customizations, which hide or recolor th
 | --- | --- |
 | Toggle | Turns the customization on or off |
 | Glob / Regex | *Glob*: `*` matches anything, `?` matches one character, and the filter must match the whole notification (e.g. `*is now idle*`). *Regex*: a Java regular expression that can match anywhere in the notification (e.g. `hitpoints\|prayer`) |
-| Filter | Notification text to match, case-insensitive. A blank filter matches nothing. Press <kbd>Enter</kbd> or click elsewhere to apply it |
-| Ignore | Don't show matching notifications |
+| Filter | Notification text to match, case-insensitive. A blank filter matches nothing. Long text wraps onto more lines. Press <kbd>Enter</kbd> or click elsewhere to apply it |
+| Hide | Don't show matching notifications |
 | Text / Background | Colors for matching notifications. Right-click to go back to the feed's normal color |
 
 If several customizations match a notification, only the topmost one is used. New ones are added at the top. Drag a card by the dots in its top-left corner to reorder it. A card is outlined in red if one above it has the same filter, because it would never be used. Highlights and ignored notifications from earlier versions are converted to customizations automatically.

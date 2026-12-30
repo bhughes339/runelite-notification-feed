@@ -8,8 +8,8 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
 import org.junit.Test;
 
 public class CustomizationCardTest
@@ -39,7 +39,7 @@ public class CustomizationCardTest
 	{
 		for (Component child : container.getComponents())
 		{
-			Component found = child instanceof JTextField ? child : find((Container) child);
+			Component found = child instanceof JTextComponent ? child : find((Container) child);
 			if (found != null)
 			{
 				return found;

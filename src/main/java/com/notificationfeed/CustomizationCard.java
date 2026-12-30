@@ -117,9 +117,8 @@ class CustomizationCard extends JPanel
 		header.add(new FadingPanel(controls), BorderLayout.CENTER);
 		header.add(delete, BorderLayout.EAST);
 
-		patternField = new FilterField(customization.getPattern());
+		patternField = new FilterField(customization.getPattern(), this::commitPattern);
 		patternField.setToolTipText("Notification text to match, ignoring case");
-		patternField.addActionListener(e -> commitPattern());
 		patternField.addFocusListener(new FocusAdapter()
 		{
 			@Override
@@ -134,7 +133,7 @@ class CustomizationCard extends JPanel
 		filter.add(patternField, BorderLayout.NORTH);
 		filter.add(error, BorderLayout.SOUTH);
 
-		JCheckBox ignore = new JCheckBox("Ignore", customization.isIgnore());
+		JCheckBox ignore = new JCheckBox("Hide", customization.isIgnore());
 		ignore.setFont(FontManager.getRunescapeSmallFont());
 		ignore.setOpaque(false);
 		ignore.setBorder(null);

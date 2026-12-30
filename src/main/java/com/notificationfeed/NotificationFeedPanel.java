@@ -187,11 +187,16 @@ class NotificationFeedPanel extends PluginPanel implements CustomizationCard.Lis
 			{
 				clearHighlight();
 				card.setHighlighted(true);
-				// The panel may have just been opened, so wait until it has been laid out
+				// The panel may have just been opened. Laying it out gives the cards their width, and doing it
+				// again afterwards gives them the height that their text needs at that width.
 				SwingUtilities.invokeLater(() ->
 				{
 					cardScroll.validate();
-					cardList.scrollRectToVisible(card.getBounds());
+					SwingUtilities.invokeLater(() ->
+					{
+						cardScroll.validate();
+						cardList.scrollRectToVisible(card.getBounds());
+					});
 				});
 				return true;
 			}
