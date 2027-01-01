@@ -38,7 +38,7 @@ If several customizations match a notification, only the topmost one is used. Ne
 | Setting | Description |
 | --- | --- |
 | Max notifications | How many notifications are shown at once |
-| Display duration | Seconds each notification stays (0 = until pushed out or cleared) |
+| Expire time | Hide notifications older than this many minutes (0 = keep until pushed out or cleared). The side panel still shows them |
 | Fade out | Fade notifications out during their last second |
 | Newest on top | Put new notifications at the top instead of the bottom |
 | Collapse duplicates | Merge repeats of the same notification into one entry with a count |

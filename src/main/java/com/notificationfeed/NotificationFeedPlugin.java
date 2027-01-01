@@ -31,8 +31,16 @@ public class NotificationFeedPlugin extends Plugin
 	 */
 	static final int HISTORY_SIZE = 50;
 
+	/**
+	 * Key of the setting that "Expire time" replaced, which was in seconds.
+	 */
+	private static final String LEGACY_DURATION = "duration";
+
 	@Inject
 	private NotificationFeedConfig config;
+
+	@Inject
+	private ConfigManager configManager;
 
 	@Inject
 	private OverlayManager overlayManager;
@@ -72,6 +80,7 @@ public class NotificationFeedPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		migrateDuration();
 		customizations.migrateLegacySettings();
 		customizations.load();
 		overlayManager.add(overlay);
@@ -118,7 +127,8 @@ public class NotificationFeedPlugin extends Plugin
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
-		// The new profile may not have been used since customizations were added
+		// The new profile may still have settings from an older version
+		migrateDuration();
 		customizations.migrateLegacySettings();
 	}
 
@@ -155,6 +165,29 @@ public class NotificationFeedPlugin extends Plugin
 				panel.customize(message);
 			}
 		});
+	}
+
+	private void migrateDuration()
+	{
+		if (configManager.getConfiguration(NotificationFeedConfig.GROUP, LEGACY_DURATION) == null)
+		{
+			return;
+		}
+
+		Integer seconds = configManager.getConfiguration(NotificationFeedConfig.GROUP, LEGACY_DURATION, Integer.class);
+		if (seconds != null)
+		{
+			configManager.setConfiguration(NotificationFeedConfig.GROUP, NotificationFeedConfig.EXPIRE_TIME, toMinutes(seconds));
+		}
+		configManager.unsetConfiguration(NotificationFeedConfig.GROUP, LEGACY_DURATION);
+	}
+
+	/**
+	 * Rounds up, so that only 0 becomes 0, which means notifications never expire.
+	 */
+	static int toMinutes(int seconds)
+	{
+		return (seconds + 59) / 60;
 	}
 
 	private void refreshPanel()

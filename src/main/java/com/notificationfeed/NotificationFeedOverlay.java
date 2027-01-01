@@ -60,7 +60,7 @@ class NotificationFeedOverlay extends Overlay
 	public Dimension render(Graphics2D g)
 	{
 		long now = System.currentTimeMillis();
-		long durationMs = config.duration() * 1000L;
+		long durationMs = config.expireTime() * 60_000L;
 		List<FeedEntry> entries = feed.snapshot(now, durationMs, config.maxEntries());
 
 		int width = getPreferredSize() != null ? Math.max(getPreferredSize().width, MIN_WIDTH) : DEFAULT_WIDTH;

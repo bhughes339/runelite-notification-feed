@@ -16,6 +16,7 @@ public interface NotificationFeedConfig extends Config
 {
 	String GROUP = "notificationfeed";
 	String CUSTOMIZATIONS = "customizations";
+	String EXPIRE_TIME = "expireTime";
 
 	@ConfigSection(
 		name = "Feed",
@@ -46,18 +47,18 @@ public interface NotificationFeedConfig extends Config
 		return 5;
 	}
 
-	@Units(Units.SECONDS)
-	@Range(min = 0, max = 3600)
+	@Units(Units.MINUTES)
+	@Range(min = 0, max = 1440)
 	@ConfigItem(
-		keyName = "duration",
-		name = "Display duration",
-		description = "How long each notification stays in the feed. 0 keeps notifications until they are pushed out or cleared.",
+		keyName = EXPIRE_TIME,
+		name = "Expire time",
+		description = "Hide notifications older than this many minutes. 0 keeps notifications until they are pushed out or cleared.",
 		position = 1,
 		section = feedSection
 	)
-	default int duration()
+	default int expireTime()
 	{
-		return 15;
+		return 1;
 	}
 
 	@ConfigItem(
