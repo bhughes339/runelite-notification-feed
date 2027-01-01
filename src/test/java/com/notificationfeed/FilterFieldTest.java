@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 import java.awt.BorderLayout;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
 
@@ -56,6 +57,20 @@ public class FilterFieldTest
 				content.doLayout();
 			});
 		}
+	}
+
+	@Test
+	public void enterAndTabDoNotEditText()
+	{
+		int[] entered = {0};
+		FilterField field = new FilterField("Idle", () -> entered[0]++);
+		for (String key : new String[]{"ENTER", "TAB", "shift TAB"})
+		{
+			Object binding = field.getInputMap().get(KeyStroke.getKeyStroke(key));
+			field.getActionMap().get(binding).actionPerformed(null);
+			assertEquals("Idle", field.getText());
+		}
+		assertEquals(1, entered[0]);
 	}
 
 	@Test
