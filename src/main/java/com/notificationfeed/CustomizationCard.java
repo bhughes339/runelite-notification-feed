@@ -79,6 +79,17 @@ class CustomizationCard extends JPanel
 	 */
 	private final Timer flashTimer = new Timer(FLASH_FRAME_MS, e -> flash());
 	private long flashStart;
+	/**
+	 * Ends the highlight when the card or anything in it is clicked.
+	 */
+	final MouseListener highlightClearer = new MouseAdapter()
+	{
+		@Override
+		public void mousePressed(MouseEvent e)
+		{
+			setHighlighted(false);
+		}
+	};
 
 	CustomizationCard(Customization customization, NotificationFeedConfig config, ColorPickerManager colorPickerManager,
 		Listener listener)
@@ -159,14 +170,7 @@ class CustomizationCard extends JPanel
 
 		add(header, BorderLayout.NORTH);
 		add(new FadingPanel(body), BorderLayout.CENTER);
-		addToAll(this, new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				setHighlighted(false);
-			}
-		});
+		addToAll(this, highlightClearer);
 		update();
 	}
 

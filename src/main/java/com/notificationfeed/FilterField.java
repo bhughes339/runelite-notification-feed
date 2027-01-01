@@ -4,10 +4,10 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import javax.swing.AbstractAction;
 import javax.swing.JTextArea;
@@ -49,20 +49,9 @@ class FilterField extends JTextArea
 		setCaretPosition(0);
 
 		// Text areas insert a line break or tab by default
-		getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "enter");
-		getActionMap().put("enter", new AbstractAction()
-		{
-			@Override
-			public void actionPerformed(ActionEvent e)
-			{
-				onEnter.run();
-			}
-		});
-		KeyboardFocusManager focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-		for (int id : new int[]{KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS})
-		{
-			setFocusTraversalKeys(id, focusManager.getDefaultFocusTraversalKeys(id));
-		}
+		bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), onEnter);
+		bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0), this::transferFocus);
+		bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK), this::transferFocusBackward);
 
 		addFocusListener(new FocusAdapter()
 		{
@@ -76,6 +65,19 @@ class FilterField extends JTextArea
 			public void focusLost(FocusEvent e)
 			{
 				repaint();
+			}
+		});
+	}
+
+	private void bindKey(KeyStroke key, Runnable action)
+	{
+		getInputMap().put(key, key);
+		getActionMap().put(key, new AbstractAction()
+		{
+			@Override
+			public void actionPerformed(ActionEvent e)
+			{
+				action.run();
 			}
 		});
 	}

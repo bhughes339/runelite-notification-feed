@@ -2,12 +2,13 @@ package com.notificationfeed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 import org.junit.Test;
@@ -29,7 +30,8 @@ public class CustomizationCardTest
 			{
 				card.setHighlighted(true);
 				assertNotEquals(normal, borderColor(card));
-				clicked.dispatchEvent(new MouseEvent(clicked, MouseEvent.MOUSE_PRESSED, 0, 0, 1, 1, 1, false, MouseEvent.BUTTON1));
+				assertTrue(Arrays.asList(clicked.getMouseListeners()).contains(card.highlightClearer));
+				card.highlightClearer.mousePressed(null);
 				assertEquals(normal, borderColor(card));
 			}
 		});
