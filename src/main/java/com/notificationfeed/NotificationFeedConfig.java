@@ -15,8 +15,8 @@ import net.runelite.client.ui.overlay.components.ComponentConstants;
 public interface NotificationFeedConfig extends Config
 {
 	String GROUP = "notificationfeed";
-	String IGNORED_NOTIFICATIONS = "ignoredNotifications";
 	String CUSTOMIZATIONS = "customizations";
+	String EXPIRE_TIME = "expireTime";
 
 	@ConfigSection(
 		name = "Feed",
@@ -47,18 +47,18 @@ public interface NotificationFeedConfig extends Config
 		return 5;
 	}
 
-	@Units(Units.SECONDS)
-	@Range(min = 0, max = 3600)
+	@Units(Units.MINUTES)
+	@Range(min = 0, max = 1440)
 	@ConfigItem(
-		keyName = "duration",
-		name = "Display duration",
-		description = "How long each notification stays in the feed. 0 keeps notifications until they are pushed out or cleared.",
+		keyName = EXPIRE_TIME,
+		name = "Expire time",
+		description = "Hide notifications older than this many minutes. 0 keeps notifications until they are pushed out or cleared.",
 		position = 1,
 		section = feedSection
 	)
-	default int duration()
+	default int expireTime()
 	{
-		return 15;
+		return 1;
 	}
 
 	@ConfigItem(
@@ -126,20 +126,6 @@ public interface NotificationFeedConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = IGNORED_NOTIFICATIONS,
-		name = "Ignored notifications",
-		description = "Notifications matching any of these lines are not shown. One per line; supports * wildcards"
-			+ " and is case-insensitive. e.g. *is now idle*. Notifications can also be ignored by"
-			+ " customizing them in the Notification Feed side panel.",
-		position = 7,
-		section = feedSection
-	)
-	default String ignoredNotifications()
-	{
-		return "";
-	}
-
-	@ConfigItem(
 		keyName = CUSTOMIZATIONS,
 		name = "Customizations",
 		description = "JSON list of the customizations edited in the side panel",
@@ -192,7 +178,8 @@ public interface NotificationFeedConfig extends Config
 	@ConfigItem(
 		keyName = "separateTimestamp",
 		name = "Time on separate line",
-		description = "Show the time on its own line above the message. The side panel always does this.",
+		description = "Show the time on its own line above the message, with any duplicate count to the right of it."
+			+ " The side panel always does this.",
 		position = 3,
 		section = appearanceSection
 	)
@@ -240,10 +227,23 @@ public interface NotificationFeedConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "timestampFont",
+		name = "Timestamp font",
+		description = "Font used for timestamps, and for duplicate counts when the time is on a separate line",
+		position = 7,
+		section = appearanceSection
+	)
+	default FontType timestampFont()
+	{
+		// Timestamps used the notification font before this setting existed, so start from the user's choice
+		return font();
+	}
+
+	@ConfigItem(
 		keyName = "textColor",
 		name = "Text color",
 		description = "Color of notification text",
-		position = 7,
+		position = 8,
 		section = appearanceSection
 	)
 	default Color textColor()
@@ -255,7 +255,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "timestampColor",
 		name = "Timestamp color",
 		description = "Color of timestamps and duplicate counts",
-		position = 8,
+		position = 9,
 		section = appearanceSection
 	)
 	default Color timestampColor()
@@ -268,7 +268,7 @@ public interface NotificationFeedConfig extends Config
 		keyName = "backgroundColor",
 		name = "Background color",
 		description = "Background color of the feed",
-		position = 9,
+		position = 10,
 		section = appearanceSection
 	)
 	default Color backgroundColor()

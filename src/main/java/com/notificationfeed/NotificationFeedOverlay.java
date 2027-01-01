@@ -60,7 +60,7 @@ class NotificationFeedOverlay extends Overlay
 	public Dimension render(Graphics2D g)
 	{
 		long now = System.currentTimeMillis();
-		long durationMs = config.duration() * 1000L;
+		long durationMs = config.expireTime() * 60_000L;
 		List<FeedEntry> entries = feed.snapshot(now, durationMs, config.maxEntries());
 
 		int width = getPreferredSize() != null ? Math.max(getPreferredSize().width, MIN_WIDTH) : DEFAULT_WIDTH;
@@ -125,7 +125,7 @@ class NotificationFeedOverlay extends Overlay
 			// Capture the message so the entry still applies to the clicked notification if the feed
 			// changes while the menu is open
 			String message = menuMessage;
-			addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Ignore", TARGET, e -> plugin.ignore(message));
+			addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Customize", TARGET, e -> plugin.customize(message));
 		}
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Clear", TARGET, e -> feed.clear());
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, TARGET);

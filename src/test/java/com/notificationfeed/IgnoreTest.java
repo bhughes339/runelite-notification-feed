@@ -6,14 +6,6 @@ import org.junit.Test;
 public class IgnoreTest
 {
 	@Test
-	public void appendsMessageOnItsOwnLine()
-	{
-		assertEquals("new", NotificationFeedPlugin.appendLine("", "new"));
-		assertEquals("*idle*\nnew", NotificationFeedPlugin.appendLine("*idle*", "new"));
-		assertEquals("*idle*\nnew", NotificationFeedPlugin.appendLine("*idle*\n", "new"));
-	}
-
-	@Test
 	public void removesAllMatchingEntries()
 	{
 		NotificationFeed feed = new NotificationFeed();

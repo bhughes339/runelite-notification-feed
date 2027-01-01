@@ -3,12 +3,16 @@ package com.notificationfeed;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.LayoutManager;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import javax.swing.ImageIcon;
@@ -19,12 +23,14 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import lombok.Getter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
+import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.ImageUtil;
 
 /**
@@ -34,6 +40,13 @@ class CustomizationCard extends JPanel
 {
 	private static final int GAP = 4;
 	private static final int PADDING = 8;
+	private static final int FLASHES = 3;
+	private static final int FLASH_MS = 600;
+	private static final int FLASH_FRAME_MS = 30;
+	/**
+	 * How far the background shifts toward the accent color at the peak of a flash, from 0 to 1.
+	 */
+	private static final double FLASH_STRENGTH = 0.25;
 	private static final ImageIcon DELETE = icon("delete_icon.png");
 	private static final ImageIcon DELETE_HOVER = icon("delete_icon_hover.png");
 
@@ -56,6 +69,16 @@ class CustomizationCard extends JPanel
 	 * Whether a card above has the same filter, so this one is never used.
 	 */
 	private boolean duplicate;
+	/**
+	 * Whether to draw attention to the card until it is clicked.
+	 */
+	@Getter
+	private boolean highlighted;
+	/**
+	 * Repaints the card while it flashes, which it does a few times when it becomes highlighted.
+	 */
+	private final Timer flashTimer = new Timer(FLASH_FRAME_MS, e -> flash());
+	private long flashStart;
 
 	CustomizationCard(Customization customization, NotificationFeedConfig config, ColorPickerManager colorPickerManager,
 		Listener listener)
@@ -94,9 +117,8 @@ class CustomizationCard extends JPanel
 		header.add(new FadingPanel(controls), BorderLayout.CENTER);
 		header.add(delete, BorderLayout.EAST);
 
-		patternField = new FilterField(customization.getPattern());
+		patternField = new FilterField(customization.getPattern(), this::commitPattern);
 		patternField.setToolTipText("Notification text to match, ignoring case");
-		patternField.addActionListener(e -> commitPattern());
 		patternField.addFocusListener(new FocusAdapter()
 		{
 			@Override
@@ -111,7 +133,7 @@ class CustomizationCard extends JPanel
 		filter.add(patternField, BorderLayout.NORTH);
 		filter.add(error, BorderLayout.SOUTH);
 
-		JCheckBox ignore = new JCheckBox("Ignore", customization.isIgnore());
+		JCheckBox ignore = new JCheckBox("Hide", customization.isIgnore());
 		ignore.setFont(FontManager.getRunescapeSmallFont());
 		ignore.setOpaque(false);
 		ignore.setBorder(null);
@@ -137,7 +159,31 @@ class CustomizationCard extends JPanel
 
 		add(header, BorderLayout.NORTH);
 		add(new FadingPanel(body), BorderLayout.CENTER);
+		addToAll(this, new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				setHighlighted(false);
+			}
+		});
 		update();
+	}
+
+	/**
+	 * Adds the listener to a component and everything in it, because clicks on a child such as a button
+	 * don't reach its parent.
+	 */
+	private static void addToAll(Component component, MouseListener listener)
+	{
+		component.addMouseListener(listener);
+		if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				addToAll(child, listener);
+			}
+		}
 	}
 
 	/**
@@ -183,6 +229,49 @@ class CustomizationCard extends JPanel
 			update();
 			repaint();
 		}
+	}
+
+	void setHighlighted(boolean highlighted)
+	{
+		if (this.highlighted != highlighted)
+		{
+			this.highlighted = highlighted;
+			if (highlighted)
+			{
+				flashStart = System.nanoTime();
+				flashTimer.start();
+			}
+			else
+			{
+				flashTimer.stop();
+			}
+			repaint();
+		}
+	}
+
+	private void flash()
+	{
+		if (flashElapsedMs() >= FLASHES * FLASH_MS)
+		{
+			flashTimer.stop();
+		}
+		repaint();
+	}
+
+	private long flashElapsedMs()
+	{
+		return (System.nanoTime() - flashStart) / 1_000_000;
+	}
+
+	private Color fillColor()
+	{
+		if (!flashTimer.isRunning())
+		{
+			return CardGraphics.CARD;
+		}
+		// Fades in and out once per flash
+		double wave = Math.sin(Math.PI * flashElapsedMs() / FLASH_MS);
+		return ColorUtil.colorLerp(CardGraphics.CARD, CardGraphics.ACCENT, FLASH_STRENGTH * wave * wave);
 	}
 
 	private void drag(int handleY)
@@ -250,8 +339,8 @@ class CustomizationCard extends JPanel
 	protected void paintComponent(Graphics g)
 	{
 		Graphics2D g2d = CardGraphics.smooth(g);
-		CardGraphics.paintBox(g2d, this, CardGraphics.CARD,
-			dragHandle.isDragging() ? CardGraphics.ACCENT
+		CardGraphics.paintBox(g2d, this, fillColor(),
+			dragHandle.isDragging() || highlighted ? CardGraphics.ACCENT
 				: duplicate ? ColorScheme.PROGRESS_ERROR_COLOR : CardGraphics.CARD);
 		g2d.dispose();
 	}
